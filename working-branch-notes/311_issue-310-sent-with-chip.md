@@ -12,7 +12,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 
 ## 現在の状況
 
-- 1 回目の review cycle(`claude-code-2624eb3-20261216022339`)は収束した。その後、ユーザーが生の API response を取得し、`mcp_app` と attribution block が見つかった。ユーザーの判断で PR #311 のまま表示と判別を作り直した(2 回目の変更)。2 回目の review cycle(`claude-code-3cf0ec8-20261216061138`)の指摘 4 件に P4 で対応した。次は P5。
+- 1 回目の review cycle(`claude-code-2624eb3-20261216022339`)は収束した。その後、ユーザーが生の API response を取得し、`mcp_app` と attribution block が見つかった。ユーザーの判断で PR #311 のまま表示と判別を作り直した(2 回目の変更)。2 回目の review cycle(`claude-code-3cf0ec8-20261216061138`)も収束した(指摘 4 件はすべて修正確認済み、未対応 0 件)。P6(終了)。人間の手番だけが残る。
 
 ## 決定事項
 
@@ -57,8 +57,9 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 - (人間)1 回目の cycle で resolve 可とした 2 thread を、resolve 可の返信を確かめて GitHub UI で resolve する。
 - 2 回目の変更を push し、CI の完了を確かめる。(完了。`3cf0ec8` で 5 件すべて success)
 - 新しい review cycle を P2 から回す。(完了)
-- 2 回目の cycle の P4: 指摘 4 件へ処置を返信し、CI の完了を確かめる。
-- 2 回目の cycle の再確認(P5)を subagent に委譲する。
+- 2 回目の cycle の P4: 指摘 4 件へ処置を返信し、CI の完了を確かめる。(完了。`568808d` で 5 件すべて success)
+- 2 回目の cycle の再確認(P5)を subagent に委譲する。(完了)
+- (人間)2 回目の cycle で resolve 可とした 4 thread を、resolve 可の返信を確かめて GitHub UI で resolve する。
 - (人間)branch の build で実データを再 export し、新旧の投稿の見た目を確かめる(agent は token を扱わない)。
 - (人間)PR を merge する。
 
@@ -119,3 +120,5 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
   - `[imo]` 狭い幅で chip が余白だけの帯になり icon が消える: 提案の `flex: none` は投稿者名の折り返しを増やすため、代わりに `Sent with` の文字から縮めて icon を残す形にした(`min-width: 22px`)。
   - スコープ外とした指摘は無く、follow-up の候補は無い。
   - 出力生成系 skill の再判断: `update-sample-exports` を再実行した(`style.css` だけ commit)。screenshot と demo GIF は引き続き適用しない。
+- 2026-12-16: 2 回目の cycle の P5。再確認の結果は修正確認済み 4、スコープ外として確認済み 0、対応不要として確認済み 0、未対応 0。4 thread とも resolve 可。完了要約は Reviewed head `568808d`。参考(件数に数えない): chip が 22px まで縮むと `gap: 3px` が残り、icon が中央から少しずれる。
+- 2026-12-16: P6。2 回目の変更の review cycle も収束した。この note の更新は `568808d` より後の note だけの commit である。
