@@ -12,7 +12,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 
 ## 現在の状況
 
-- P1(実装と PR 作成)を終えた。PR #311 を作り、note を採番した。
+- P4(review の指摘への対応)。review cycle `claude-code-2624eb3-20261216022339` の指摘 2 件をどちらも採用して修正した。
 
 ## 決定事項
 
@@ -45,8 +45,10 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 ## 次にやること
 
 - PR を作り、note を採番する。(完了)
-- P1 の記録を note に残して push し、CI の完了を確かめる。(記録は完了)
-- review(P2)を subagent に委譲する。
+- P1 の記録を note に残して push し、CI の完了を確かめる。(完了。`2624eb3` で 5 件すべて success)
+- review(P2)を subagent に委譲する。(完了)
+- P4: 指摘 2 件へ処置を返信し、CI の完了を確かめる。
+- 再確認(P5)を subagent に委譲する。
 
 ## 検証
 
@@ -61,6 +63,9 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 | `git diff --check` | 出力なし |
 | 新しい test が旧実装で失敗すること | 実装 4 ファイル(`message_view.go`、`html.go`、template、`style.css`)を main に戻すと、`TestSplitSentUsingFooter`、`TestRunIntegrationSentUsingFooter`、`TestWriteStyleCSSKeepsTimestampsFromWrapping` が失敗した |
 | `update-sample-exports`(`go run ./tools/gensample`、`TZ=Asia/Tokyo`) | `style.css` だけ commit。`index.html` は日時だけの差分のため戻した |
+| P4 の修正後の `gofmt -l .`、`go vet ./...`、`go build ./...`、`go test -count=1 ./...`、`git diff --check` | pass。gofmt と diff の check は出力なし。追加した `flex: 1 1 0` / `max-width: max-content` の assertion は旧い `style.css` で失敗した |
+| P4 の修正後の `update-sample-exports` | `style.css` は template と一致(commit する)。`index.html` は日時だけの差分のため戻した |
+| P4 の修正の目視(参考) | 架空の markup(投稿者名と app 名の組 2 つ、chip の無い長い投稿者名、APP chip と chip の並び)を in-app browser に描画して測った。修正前は幅 420px / 375px で chip を持つ 2 件の投稿者名が 2 行に折り返した(review の指摘を再現)。修正後は 1 行に収まり、chip が省略記号で縮んだ。幅 800px では chip を省略せず、chip の無い投稿の表示は変わらなかった。preview は確認後に削除した |
 | 目視(参考) | ユーザーの実 export の該当投稿の markup を新しい構造に置き換え、新しい `style.css` で in-app browser に描画した。chip は投稿者名と時刻の間に灰色の小さい chip として出て、Issue のスクリーンショットに近い。幅 420px で長い app 名を入れると chip が省略記号で縮み、時刻は行内に残った。preview は repo 内の gitignore 済み directory に作り、確認後に削除した(実在の名前を含むため commit しない) |
 
 ## リスク・ブロッカー
@@ -75,3 +80,9 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 - 2026-12-16: P1 の記録。PR #311(head `cb93543` で採番)。検証は「検証」の表のとおりすべて pass。出力生成系 skill は `update-sample-exports` だけ適用(`style.css` のみ commit)、screenshot と demo GIF は適用しない。`run-issue-task` から引き上げた項目:
   - `number-working-branch-note`(採番 commit `cb93543`、push 成功。rename は `draft_issue-310-sent-with-chip.md` → `311_issue-310-sent-with-chip.md`)。書き換えた行(確認経路): note の `- PR: (未作成)` → `- PR: #311`(PR: 欄)、note の「次にやること」の `- PR を作り、note を採番する。` → 末尾に `(完了)`(完了タスク行)、PR description の note のファイル名参照を `311_...` に置換。触らずに残した行(残された事項): PR description の補足の `(採番後に rename する)`(定型に当てはまらない)。採番の後に orchestrator が PR description から削除した。途中停止は無し。
   - 出力生成系 3 skill: `update-sample-exports` の未確認事項は 0 件、途中停止は無し。`update-readme-preview-screenshots` と `update-readme-demo-gif` は呼ばなかった(「いつ使うか」に当たらない)。
+- 2026-12-16: P2 / P3。review cycle `claude-code-2624eb3-20261216022339`、Reviewed head `2624eb3`。指摘 2 件(inline 2 / top-level 0。`[must]` 1、`[nits]` 1)。0 件でないため P4 へ。
+- 2026-12-16: P4。処置の内訳は「採用し修正した」2 件。
+  - `[must]` 長い投稿者名と app 名で投稿者名が 2 行に折り返す: 架空の markup で再現を確かめた。`.badge-sent-with` を `flex: 1 1 0` + `max-width: max-content` にし、投稿者名より先に chip が縮むようにした。test、仕様、0072 にも反映した。
+  - `[nits]` 0070 の本文が旧い節名を指す: decision log の本文は当時の記録として書き換えない(`decision-log-guidelines.md` の「正本と参照の関係」)ため、0070 の冒頭の `関連` に新しい節名と改名の旨を書いた。
+  - スコープ外とした指摘は無く、follow-up の候補は無い。
+  - 出力生成系 skill の再判断: `update-sample-exports` を再実行した(`style.css` だけ commit)。screenshot と demo GIF は引き続き適用しない(sample に chip の要素が無く、CLI 出力も変わらない)。

@@ -105,7 +105,7 @@ Slack の MCP server を通じて app(Cursor など)が user の代わりに投�
 - `text` の最後の行が `*<label>* <app 名>` で終わり、`*<label>*` の直前が `text` の先頭または空白(改行を含む)の場合に、`*<label>*` から末尾までを footer とみなす。最後の行に `*<label>*` が複数ある場合は、最後のものから末尾までを footer とする(Slack が付ける footer は 1 つのため)。`<label>` は `使用して送信されました` と `Sent using` だけとし、他の locale の文言は判別しない(本文として表示する)。
 - `<app 名>` は改行と backtick(`` ` ``)を含まない空でない文字列とする。素の名前のほか、mention(`<@U0123456789>`)などの mrkdwn も受ける。backtick を除くのは、label を含む inline code や 1 行の code block で `text` が終わる場合に、code を本文と footer に分けないためである。
 - chip は投稿者名の右(`APP` chip がある場合はその右)、投稿時刻の左に、`Sent with <app 名>` と表示する。`Sent with` は footer の label の言語によらず固定の英語とする(`APP` chip と同じく出力の言語を持たないため)。Slack の app icon は API から取得する手段を確かめられないため、app 名で代える。app 名は本文と同じ規則で mrkdwn から変換し、太字にする。chip 内の mention はハイライトを付けず、周囲の文字と同じ色で表示する。
-- chip は灰色の背景に本文より小さい muted color の文字で、1 行に収める。投稿者名の行に収まらない長い app 名は省略記号で切る。
+- chip は灰色の背景に本文より小さい muted color の文字で、1 行に収める。投稿者名の行に収まらない長い app 名は省略記号で切る。行の幅が足りない場合は、投稿者名より先に chip を縮め、投稿者名を折り返さない。
 - footer を除いた本文は、footer の前の空白を除いて表示する。本文が空になる場合は本文を表示せず、投稿者名の行の chip だけを表示する。編集済みの「(edited)」は本文の末尾に付ける(本文が空の場合は「メッセージ種別(subtype)の表示」の fallback に従う)。
 - footer を判別した投稿はすべて chip で表示する。Slack では、以前の投稿は今も本文の下の 1 行として表示されるが、`text` と Slack の文書からは新旧を見分ける手段が無いため区別しない。
 - 判別は `text` だけで行い、`blocks` は読まない。mention の表示名解決は footer を含む `text` 全体を対象とする。

@@ -42,7 +42,7 @@ chip の中身:
 
 - 判別は 0070 の規則(`text` の最後の行の `*<label>* <app 名>`)をそのまま使う。
 - chip は投稿者名の右(`APP` chip がある場合はその右)、投稿時刻の左に、`Sent with <app 名>` と表示する。app 名は mrkdwn から変換して太字にし、mention はハイライトしない。
-- chip は灰色の背景に小さい muted color の文字で 1 行に収め、長い app 名は省略記号で切る。
+- chip は灰色の背景に小さい muted color の文字で 1 行に収め、長い app 名は省略記号で切る。行の幅が足りない場合は投稿者名より先に chip を縮め、投稿者名を折り返さない(PR #311 の review の指摘)。
 - footer だけの `text` は本文を表示せず、chip だけを表示する。
 - 本文の下の 1 行(0070 の `message-footer`)は廃止する。
 

@@ -45,6 +45,10 @@ func TestWriteStyleCSSKeepsTimestampsFromWrapping(t *testing.T) {
 	assertCSSDeclaration(t, sentWithBlock, "font-size", "12px")
 	assertCSSDeclaration(t, sentWithBlock, "white-space", "nowrap")
 	assertCSSDeclaration(t, sentWithBlock, "text-overflow", "ellipsis")
+	// The chip, not the author name, shrinks first when the head runs out of
+	// room, so the author name stays on one line.
+	assertCSSDeclaration(t, sentWithBlock, "flex", "1 1 0")
+	assertCSSDeclaration(t, sentWithBlock, "max-width", "max-content")
 	sentWithMentionBlock := cssBlock(t, css, ".badge-sent-with .mention")
 	assertCSSDeclaration(t, sentWithMentionBlock, "color", "inherit")
 	assertCSSDeclaration(t, sentWithMentionBlock, "background", "none")

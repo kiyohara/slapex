@@ -183,9 +183,12 @@ body {
 /* Slack's "Sent with <app icon>" chip next to the author name of a post an
    app made on the user's behalf (doc/design/html-rendering.md, decision log
    0072). slapex has no app icon, so the app name stands in for it. A long
-   app name is cut with an ellipsis rather than wrapping the head row. */
+   app name is cut with an ellipsis rather than wrapping the head row: the
+   zero basis makes the chip give up width before the author name does, and
+   max-width keeps it from growing past its text. */
 .badge-sent-with {
-  flex: 0 1 auto;
+  flex: 1 1 0;
+  max-width: max-content;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
