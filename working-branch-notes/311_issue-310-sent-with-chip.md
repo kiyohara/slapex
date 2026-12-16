@@ -12,7 +12,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 
 ## 現在の状況
 
-- P1(実装と PR 作成)。実装、仕様、decision log、sample の `style.css` を更新し、検証を終えた。
+- P1(実装と PR 作成)を終えた。PR #311 を作り、note を採番した。
 
 ## 決定事項
 
@@ -45,7 +45,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 ## 次にやること
 
 - PR を作り、note を採番する。(完了)
-- P1 の記録を note に残して push し、CI の完了を確かめる。
+- P1 の記録を note に残して push し、CI の完了を確かめる。(記録は完了)
 - review(P2)を subagent に委譲する。
 
 ## 検証
@@ -72,3 +72,6 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 ## セッションログ
 
 - 2026-12-16: P1。実データと Slack の文書を確かめ、chip の表示に切り替えた。
+- 2026-12-16: P1 の記録。PR #311(head `cb93543` で採番)。検証は「検証」の表のとおりすべて pass。出力生成系 skill は `update-sample-exports` だけ適用(`style.css` のみ commit)、screenshot と demo GIF は適用しない。`run-issue-task` から引き上げた項目:
+  - `number-working-branch-note`(採番 commit `cb93543`、push 成功。rename は `draft_issue-310-sent-with-chip.md` → `311_issue-310-sent-with-chip.md`)。書き換えた行(確認経路): note の `- PR: (未作成)` → `- PR: #311`(PR: 欄)、note の「次にやること」の `- PR を作り、note を採番する。` → 末尾に `(完了)`(完了タスク行)、PR description の note のファイル名参照を `311_...` に置換。触らずに残した行(残された事項): PR description の補足の `(採番後に rename する)`(定型に当てはまらない)。採番の後に orchestrator が PR description から削除した。途中停止は無し。
+  - 出力生成系 3 skill: `update-sample-exports` の未確認事項は 0 件、途中停止は無し。`update-readme-preview-screenshots` と `update-readme-demo-gif` は呼ばなかった(「いつ使うか」に当たらない)。
