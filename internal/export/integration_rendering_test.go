@@ -629,8 +629,7 @@ func TestRunIntegrationEditedMessage(t *testing.T) {
 	}
 }
 
-// --- case 6b: "Sent using <app>" footer renders as the "Sent with" chip -----
-// (Issue #303, Issue #310)
+// --- case 6b: "Sent using <app>" footer renders under the body (Issue #303) --
 
 func TestRunIntegrationSentUsingFooter(t *testing.T) {
 	t.Parallel()
@@ -672,27 +671,102 @@ func TestRunIntegrationSentUsingFooter(t *testing.T) {
 	got := runExportScenario(t, sc, renderingOptions(t))
 	body := readIndexHTML(t, got.OutputDir)
 
-	// The chip sits between the author and the time, and the body loses the
-	// footer.
+	mustContain(t, body, `<div class="message-body">まとめを作りました。</div>`)
+	mustContain(t, body, `<div class="message-footer"><strong>使用して送信されました</strong> Cursor</div>`)
+	// The footer goes under the body and before attachments; (edited) stays
+	// with the body, and a mention in the footer is resolved.
 	assertOrder(t, body,
-		`<span class="author">Alice</span><span class="badge-sent-with">Sent with <span class="sent-with-app">Cursor</span></span>`,
-		`<span class="time" title="2023-11-14T22:24:11Z">`,
-		`<div class="message-body">まとめを作りました。</div>`)
-	// (edited) stays with the body, and a mention as the app is resolved.
-	assertOrder(t, body,
-		`<span class="author">Bob</span><span class="badge-sent-with">Sent with <span class="sent-with-app"><span class="mention">@Alice</span></span></span>`,
 		`<div class="message-body">status update <span class="edited">(edited)</span></div>`,
+		`<div class="message-footer"><strong>Sent using</strong> <span class="mention">@Alice</span></div>`,
 		`Preview after footer`)
-	// A text that is only the footer renders the chip and no empty body.
+	// A text that is only the footer renders no empty body.
 	assertOrder(t, body,
-		`<span class="author">Alice</span><span class="badge-sent-with">Sent with <span class="sent-with-app">Cursor</span></span>`,
-		`<span class="time" title="2023-11-14T22:24:14Z">`)
+		`<span class="time" title="2023-11-14T22:24:14Z">`,
+		`<div class="message-footer"><strong>Sent using</strong> Cursor</div>`)
 	mustNotContain(t, body, `<div class="message-body"></div>`)
 	// A label that does not end the text stays in the body.
 	mustContain(t, body, `<div class="message-body"><strong>Sent using</strong> Cursor<br>is not a footer here</div>`)
-	mustNotContain(t, body, `message-footer`)
-	if n := strings.Count(body, `<span class="badge-sent-with">`); n != 3 {
-		t.Fatalf("badge-sent-with count = %d, want 3", n)
+	if n := strings.Count(body, `<div class="message-footer">`); n != 3 {
+		t.Fatalf("message-footer count = %d, want 3", n)
+	}
+}
+
+// --- case 6c: a post with mcp_app shows the "Sent with" chip (Issue #310) --
+
+func TestRunIntegrationSentWithChip(t *testing.T) {
+	t.Parallel()
+
+	const appIcon = "mcp_app icon"
+	attribution := func(mrkdwn string) []slack.Block {
+		return []slack.Block{{
+			Type:     "context",
+			BlockID:  "mcp_attribution_footer",
+			Elements: json.RawMessage(`[{"type":"mrkdwn","text":"` + mrkdwn + `","verbatim":false}]`),
+		}}
+	}
+
+	sc := baseScenario()
+	sc.Assets = map[string]fakeAsset{
+		// The icon is a public asset: the fake server refuses it if the
+		// token comes along.
+		"/files/mcp-app.png": {ContentType: "image/png", Body: appIcon, RejectAuth: true},
+	}
+	sc.Messages = []slack.Message{
+		{
+			// The shape of a newer post in the raw API response: mcp_app and
+			// the attribution block that repeats the footer ending text.
+			Type: "message",
+			TS:   "1700000661.000000",
+			User: "U01",
+			Text: "まとめを作りました。 *使用して送信されました* Example Agent",
+			MCPApp: &slack.MCPApp{ID: "A01", Name: "Example Agent", Icons: slack.BotIcons{
+				Image48: "{{base}}/files/mcp-app.png", Image72: "{{base}}/files/mcp-app.png",
+			}},
+			Blocks: attribution("*使用して送信されました* Example Agent"),
+		},
+		{
+			// The icon is missing: the app name stands in for it.
+			Type:   "message",
+			TS:     "1700000662.000000",
+			User:   "U02",
+			Text:   "status update\n*Sent using* Other Agent",
+			MCPApp: &slack.MCPApp{ID: "A02", Name: "Other Agent", Icons: slack.BotIcons{Image72: "{{base}}/files/missing.png"}},
+			Blocks: attribution("*Sent using* Other Agent"),
+		},
+		{
+			// An older post has no mcp_app: the footer stays under the body,
+			// found through the block even in a locale the regexp does not
+			// know.
+			Type:   "message",
+			TS:     "1700000663.000000",
+			User:   "U01",
+			Text:   "compte rendu *Envoyé avec* Example Agent",
+			Blocks: attribution("*Envoyé avec* Example Agent"),
+		},
+	}
+
+	got := runExportScenario(t, sc, renderingOptions(t))
+	body := readIndexHTML(t, got.OutputDir)
+
+	// The chip sits between the author and the time and shows the icon, with
+	// the app name as its text alternative; the body loses the footer.
+	assertOrder(t, body,
+		`<span class="author">Alice</span><span class="badge-sent-with" title="Sent with Example Agent">Sent with <img class="sent-with-icon" src="`+savedAvatarPath(appIcon)+`" alt="Example Agent"></span>`,
+		`<span class="time" title="2023-11-14T22:24:21Z">`,
+		`<div class="message-body">まとめを作りました。</div>`)
+	assertOrder(t, body,
+		`<span class="author">Bob</span><span class="badge-sent-with" title="Sent with Other Agent">Sent with <span class="sent-with-app">Other Agent</span></span>`,
+		`<div class="message-body">status update</div>`)
+	assertOrder(t, body,
+		`<div class="message-body">compte rendu</div>`,
+		`<div class="message-footer"><strong>Envoyé avec</strong> Example Agent</div>`)
+	mustNotContain(t, body, `Sent using</strong> Other Agent`)
+	mustNotContain(t, body, `使用して送信されました</strong> Example Agent`)
+	if n := strings.Count(body, `<span class="badge-sent-with"`); n != 2 {
+		t.Fatalf("badge-sent-with count = %d, want 2", n)
+	}
+	if n := strings.Count(body, `<div class="message-footer">`); n != 1 {
+		t.Fatalf("message-footer count = %d, want 1", n)
 	}
 }
 

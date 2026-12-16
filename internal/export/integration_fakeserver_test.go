@@ -423,6 +423,11 @@ func replaceMessageBaseURL(m *slack.Message, repl func(string) string) {
 		m.BotProfile.Icons.Image48 = repl(m.BotProfile.Icons.Image48)
 		m.BotProfile.Icons.Image72 = repl(m.BotProfile.Icons.Image72)
 	}
+	if m.MCPApp != nil {
+		m.MCPApp.Icons.Image36 = repl(m.MCPApp.Icons.Image36)
+		m.MCPApp.Icons.Image48 = repl(m.MCPApp.Icons.Image48)
+		m.MCPApp.Icons.Image72 = repl(m.MCPApp.Icons.Image72)
+	}
 	for i := range m.Files {
 		m.Files[i].URLPrivate = repl(m.Files[i].URLPrivate)
 		m.Files[i].URLPrivateDownload = repl(m.Files[i].URLPrivateDownload)

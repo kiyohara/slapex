@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/kiyohara/slapex/internal/emoji"
 	"github.com/kiyohara/slapex/internal/output"
@@ -135,14 +136,17 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 	v.AvatarInitial = initialOf(v.Author)
 	v.IsBot = isBotMessage(m, b.users[m.User])
 	v.Italic = m.Subtype == "me_message"
-	text, app := splitSentUsingFooter(m.Text)
+	text, footer := splitSentUsingFooter(m.Text, m.MCPAttribution())
 	if text != "" {
 		v.Body = render.Mrkdwn(text, b)
 	}
-	if app != "" {
+	switch {
+	case m.MCPApp != nil && m.MCPApp.Name != "":
+		b.addSentWith(v, m.MCPApp)
+	case footer != "":
 		// collectUserIDs scans the whole m.Text, footer included, so a
-		// mention as the app is resolved like one in the body.
-		v.SentWith = render.Mrkdwn(app, b)
+		// mention in the footer is resolved like one in the body.
+		v.Footer = render.Mrkdwn(footer, b)
 	}
 	b.addFiles(v, m)
 	b.addUnfurls(v, m)
@@ -155,28 +159,50 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 	return v
 }
 
+// addSentWith fills the "Sent with" chip of a post that carries mcp_app: the
+// app icon, saved as an avatar like a bot_profile icon so it stays a public
+// download with no Authorization header, with the app name as its text
+// alternative, or the app name alone when the icon is not saved
+// (html-rendering.md 「app 経由の投稿の表示」, decision log 0072).
+func (b *messageViewBuilder) addSentWith(v *render.MessageView, app *slack.MCPApp) {
+	v.SentWith = app.Name
+	if rel, ok := b.assets.Save(output.KindAvatar, app.Icons.URL(), output.AssetMeta{}); ok {
+		v.SentWithIcon = rel
+	}
+}
+
 // reSentUsingFooter matches the attribution Slack appends to a message an app
 // posted on the user's behalf through Slack's MCP server, such as
 // " *使用して送信されました* Cursor" or "\n*Sent using* <@U0123>": the bold
 // label, a space and the app, ending the text. The label is localized by
 // Slack; only the Japanese and English ones are known (html-rendering.md
-// 「app 経由の投稿の表示」, decision log 0072). The greedy prefix picks the
-// last label, as Slack appends only one footer, and the app excludes
+// 「app 経由の投稿の表示」, decision logs 0070 and 0072). The greedy prefix
+// picks the last label, as Slack appends only one footer, and the app excludes
 // backticks so a body ending in inline code with a label keeps its code span.
-// Group 1 is the whole footer and group 2 the app.
-var reSentUsingFooter = regexp.MustCompile("(?s)^(?:.*\\s)?(\\*(?:使用して送信されました|Sent using)\\* +([^\\n`]*[^\\s`]))\\s*$")
+var reSentUsingFooter = regexp.MustCompile("(?s)^(?:.*\\s)?(\\*(?:使用して送信されました|Sent using)\\* +[^\\n`]*[^\\s`])\\s*$")
 
-// splitSentUsingFooter splits a trailing "Sent using <app>" footer off a
-// message text and returns the body and the app, so the app can render as the
-// "Sent with" chip next to the author. Without such a footer it returns the
-// text unchanged and an empty app. The body loses the whitespace before the
+// splitSentUsingFooter splits the "Sent using <app>" footer off the end of a
+// message text, so the body and the footer render apart. attribution is the
+// mrkdwn of the message's MCP attribution block: when text ends with it, after
+// the start of text or whitespace, that is the footer, whatever its locale.
+// Otherwise reSentUsingFooter finds it. Without a footer it returns the text
+// unchanged and an empty footer. The body loses the whitespace before the
 // footer and is empty when the text was only the footer.
-func splitSentUsingFooter(text string) (body, app string) {
+func splitSentUsingFooter(text, attribution string) (body, footer string) {
+	if attribution != "" {
+		trimmed := strings.TrimRightFunc(text, unicode.IsSpace)
+		if prefix, ok := strings.CutSuffix(trimmed, attribution); ok {
+			last, _ := utf8.DecodeLastRuneInString(prefix)
+			if prefix == "" || unicode.IsSpace(last) {
+				return strings.TrimRightFunc(prefix, unicode.IsSpace), attribution
+			}
+		}
+	}
 	loc := reSentUsingFooter.FindStringSubmatchIndex(text)
 	if loc == nil {
 		return text, ""
 	}
-	return strings.TrimRightFunc(text[:loc[2]], unicode.IsSpace), text[loc[4]:loc[5]]
+	return strings.TrimRightFunc(text[:loc[2]], unicode.IsSpace), text[loc[2]:loc[3]]
 }
 
 func (b *messageViewBuilder) systemBody(m *slack.Message) template.HTML {

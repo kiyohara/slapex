@@ -10,61 +10,101 @@ func TestSplitSentUsingFooter(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name     string
-		text     string
-		wantBody string
-		wantApp  string
+		name        string
+		text        string
+		attribution string // mrkdwn of the MCP attribution block, if any
+		wantBody    string
+		wantFooter  string
 	}{
+		{
+			// The shape seen in the raw API response on 2026-12-16: the
+			// attribution block repeats the footer that ends text.
+			name:        "attribution block",
+			text:        "まとめを作りました。 *使用して送信されました* Cursor",
+			attribution: "*使用して送信されました* Cursor",
+			wantBody:    "まとめを作りました。",
+			wantFooter:  "*使用して送信されました* Cursor",
+		},
+		{
+			// The block finds a footer whose label the regexp does not know.
+			name:        "attribution block in an unknown locale",
+			text:        "corps\n*Envoyé avec* Cursor\n",
+			attribution: "*Envoyé avec* Cursor",
+			wantBody:    "corps",
+			wantFooter:  "*Envoyé avec* Cursor",
+		},
+		{
+			name:        "attribution block only",
+			text:        "*Sent using* Cursor",
+			attribution: "*Sent using* Cursor",
+			wantBody:    "",
+			wantFooter:  "*Sent using* Cursor",
+		},
+		{
+			// A text that does not end with the block falls back to the
+			// regexp, which knows the English label.
+			name:        "attribution block not ending the text",
+			text:        "body *Sent using* Cursor",
+			attribution: "*Sent using* Other",
+			wantBody:    "body",
+			wantFooter:  "*Sent using* Cursor",
+		},
+		{
+			name:        "attribution block glued to the previous word",
+			text:        "foo*Envoyé avec* Cursor",
+			attribution: "*Envoyé avec* Cursor",
+			wantBody:    "foo*Envoyé avec* Cursor",
+		},
 		{
 			// The shape seen in a real export (Issue #303): the Japanese
 			// footer follows the body on the same line after a space.
-			name:     "japanese on the same line",
-			text:     "まとめを作りました。 *使用して送信されました* Cursor",
-			wantBody: "まとめを作りました。",
-			wantApp:  "Cursor",
+			name:       "japanese on the same line",
+			text:       "まとめを作りました。 *使用して送信されました* Cursor",
+			wantBody:   "まとめを作りました。",
+			wantFooter: "*使用して送信されました* Cursor",
 		},
 		{
-			name:     "english on its own line",
-			text:     "status update\n*Sent using* Cursor",
-			wantBody: "status update",
-			wantApp:  "Cursor",
+			name:       "english on its own line",
+			text:       "status update\n*Sent using* Cursor",
+			wantBody:   "status update",
+			wantFooter: "*Sent using* Cursor",
 		},
 		{
-			name:     "app as a mention",
-			text:     "done *Sent using* <@U02>",
-			wantBody: "done",
-			wantApp:  "<@U02>",
+			name:       "app as a mention",
+			text:       "done *Sent using* <@U02>",
+			wantBody:   "done",
+			wantFooter: "*Sent using* <@U02>",
 		},
 		{
-			name:     "app name with spaces and trailing newline",
-			text:     "reply *Sent using* Dimension (as you)\n",
-			wantBody: "reply",
-			wantApp:  "Dimension (as you)",
+			name:       "app name with spaces and trailing newline",
+			text:       "reply *Sent using* Dimension (as you)\n",
+			wantBody:   "reply",
+			wantFooter: "*Sent using* Dimension (as you)",
 		},
 		{
-			name:     "multi-line body keeps its lines",
-			text:     "line 1\n\nline 2 *使用して送信されました* Cursor",
-			wantBody: "line 1\n\nline 2",
-			wantApp:  "Cursor",
+			name:       "multi-line body keeps its lines",
+			text:       "line 1\n\nline 2 *使用して送信されました* Cursor",
+			wantBody:   "line 1\n\nline 2",
+			wantFooter: "*使用して送信されました* Cursor",
 		},
 		{
-			name:     "footer only",
-			text:     "*Sent using* Cursor",
-			wantBody: "",
-			wantApp:  "Cursor",
+			name:       "footer only",
+			text:       "*Sent using* Cursor",
+			wantBody:   "",
+			wantFooter: "*Sent using* Cursor",
 		},
 		{
 			// Slack appends one footer, so the last label starts it.
-			name:     "several labels on the last line",
-			text:     "a *Sent using* b *Sent using* Cursor",
-			wantBody: "a *Sent using* b",
-			wantApp:  "Cursor",
+			name:       "several labels on the last line",
+			text:       "a *Sent using* b *Sent using* Cursor",
+			wantBody:   "a *Sent using* b",
+			wantFooter: "*Sent using* Cursor",
 		},
 		{
-			name:     "label inside inline code before the footer",
-			text:     "see `x *Sent using* y` *使用して送信されました* Cursor",
-			wantBody: "see `x *Sent using* y`",
-			wantApp:  "Cursor",
+			name:       "label inside inline code before the footer",
+			text:       "see `x *Sent using* y` *使用して送信されました* Cursor",
+			wantBody:   "see `x *Sent using* y`",
+			wantFooter: "*使用して送信されました* Cursor",
 		},
 		{
 			// Splitting here would break the code span.
@@ -116,10 +156,10 @@ func TestSplitSentUsingFooter(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			body, app := splitSentUsingFooter(tc.text)
-			if body != tc.wantBody || app != tc.wantApp {
-				t.Fatalf("splitSentUsingFooter(%q) = (%q, %q), want (%q, %q)",
-					tc.text, body, app, tc.wantBody, tc.wantApp)
+			body, footer := splitSentUsingFooter(tc.text, tc.attribution)
+			if body != tc.wantBody || footer != tc.wantFooter {
+				t.Fatalf("splitSentUsingFooter(%q, %q) = (%q, %q), want (%q, %q)",
+					tc.text, tc.attribution, body, footer, tc.wantBody, tc.wantFooter)
 			}
 		})
 	}

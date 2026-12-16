@@ -36,8 +36,17 @@ func TestWriteStyleCSSKeepsTimestampsFromWrapping(t *testing.T) {
 	editedBlock := cssBlock(t, css, ".edited")
 	assertCSSDeclaration(t, editedBlock, "font-style", "normal")
 
-	// The "Sent with <app>" chip is quiet text on a grey pill, mentions
-	// included, and cuts a long app name instead of wrapping the head
+	// The "Sent using <app>" footer of a post without mcp_app reads as quiet
+	// context under the body, mentions included (Issue #303).
+	footerBlock := cssBlock(t, css, ".message-footer")
+	assertCSSDeclaration(t, footerBlock, "color", "var(--muted)")
+	assertCSSDeclaration(t, footerBlock, "font-size", "12px")
+	footerMentionBlock := cssBlock(t, css, ".message-footer .mention")
+	assertCSSDeclaration(t, footerMentionBlock, "color", "inherit")
+	assertCSSDeclaration(t, footerMentionBlock, "background", "none")
+
+	// The "Sent with <app icon>" chip of a post with mcp_app is quiet text on
+	// a grey pill, and cuts a long app name instead of wrapping the head
 	// (Issue #310).
 	sentWithBlock := cssBlock(t, css, ".badge-sent-with")
 	assertCSSDeclaration(t, sentWithBlock, "background", "var(--line)")
@@ -49,12 +58,10 @@ func TestWriteStyleCSSKeepsTimestampsFromWrapping(t *testing.T) {
 	// room, so the author name stays on one line.
 	assertCSSDeclaration(t, sentWithBlock, "flex", "1 1 0")
 	assertCSSDeclaration(t, sentWithBlock, "max-width", "max-content")
-	sentWithMentionBlock := cssBlock(t, css, ".badge-sent-with .mention")
-	assertCSSDeclaration(t, sentWithMentionBlock, "color", "inherit")
-	assertCSSDeclaration(t, sentWithMentionBlock, "background", "none")
-	if strings.Contains(css, ".message-footer") {
-		t.Fatal("style.css still styles the removed .message-footer")
-	}
+	// The app icon is a small square in the chip's line, not an avatar.
+	sentWithIconBlock := cssBlock(t, css, ".sent-with-icon")
+	assertCSSDeclaration(t, sentWithIconBlock, "width", "14px")
+	assertCSSDeclaration(t, sentWithIconBlock, "height", "14px")
 }
 
 func TestWriteStyleCSSDistinguishesThreadFromUnfurl(t *testing.T) {

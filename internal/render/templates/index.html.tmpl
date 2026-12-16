@@ -50,11 +50,14 @@
       <div class="message-head">
         <span class="author">{{.Author}}</span>
         {{- if .IsBot}}<span class="badge-app">APP</span>{{end}}
-        {{- if .SentWith}}<span class="badge-sent-with">Sent with <span class="sent-with-app">{{.SentWith}}</span></span>{{end}}
+        {{- if .SentWith}}<span class="badge-sent-with" title="Sent with {{.SentWith}}">Sent with {{if .SentWithIcon}}<img class="sent-with-icon" src="{{.SentWithIcon}}" alt="{{.SentWith}}">{{else}}<span class="sent-with-app">{{.SentWith}}</span>{{end}}</span>{{end}}
         <span class="time" title="{{.TimeISO}}">{{.TimeLabel}}</span>
       </div>
       {{- if .Body}}
       <div class="message-body{{if .Italic}} me-message{{end}}">{{.Body}}{{if .Edited}} <span class="edited">(edited)</span>{{end}}</div>
+      {{- end}}
+      {{- if .Footer}}
+      <div class="message-footer">{{.Footer}}</div>
       {{- end}}
       {{- range .Images}}
       <div class="image-block">
