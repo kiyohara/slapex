@@ -58,8 +58,16 @@ func TestWriteStyleCSSKeepsTimestampsFromWrapping(t *testing.T) {
 	// room, so the author name stays on one line.
 	assertCSSDeclaration(t, sentWithBlock, "flex", "1 1 0")
 	assertCSSDeclaration(t, sentWithBlock, "max-width", "max-content")
-	// The app icon is a small square in the chip's line, not an avatar.
+	// The app icon is a small square in the chip's line, not an avatar. When
+	// the chip shrinks, the label gives way and the icon stays in view.
+	hasIconBlock := cssBlock(t, css, ".badge-sent-with.has-icon")
+	assertCSSDeclaration(t, hasIconBlock, "display", "inline-flex")
+	assertCSSDeclaration(t, hasIconBlock, "min-width", "22px")
+	labelBlock := cssBlock(t, css, ".sent-with-label")
+	assertCSSDeclaration(t, labelBlock, "min-width", "0")
+	assertCSSDeclaration(t, labelBlock, "text-overflow", "ellipsis")
 	sentWithIconBlock := cssBlock(t, css, ".sent-with-icon")
+	assertCSSDeclaration(t, sentWithIconBlock, "flex", "none")
 	assertCSSDeclaration(t, sentWithIconBlock, "width", "14px")
 	assertCSSDeclaration(t, sentWithIconBlock, "height", "14px")
 }

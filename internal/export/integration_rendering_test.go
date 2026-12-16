@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -710,6 +711,11 @@ func TestRunIntegrationSentWithChip(t *testing.T) {
 		// The icon is a public asset: the fake server refuses it if the
 		// token comes along.
 		"/files/mcp-app.png": {ContentType: "image/png", Body: appIcon, RejectAuth: true},
+		// Served if asked for, so a request for it would be counted.
+		"/files/nameless.png": pngAsset("nameless icon"),
+	}
+	sc.AssetFaults = map[string]*endpointFault{
+		"/files/missing.png": {sticky: &faultResponse{httpStatus: http.StatusNotFound}},
 	}
 	sc.Messages = []slack.Message{
 		{
@@ -734,6 +740,16 @@ func TestRunIntegrationSentWithChip(t *testing.T) {
 			Blocks: attribution("*Sent using* Other Agent"),
 		},
 		{
+			// An mcp_app without a name shows no chip: the footer stays under
+			// the body, and the icon is not saved.
+			Type:   "message",
+			TS:     "1700000664.000000",
+			User:   "U02",
+			Text:   "nameless *Sent using* Nameless Agent",
+			MCPApp: &slack.MCPApp{ID: "A03", Icons: slack.BotIcons{Image72: "{{base}}/files/nameless.png"}},
+			Blocks: attribution("*Sent using* Nameless Agent"),
+		},
+		{
 			// An older post has no mcp_app: the footer stays under the body,
 			// found through the block even in a locale the regexp does not
 			// know.
@@ -751,7 +767,7 @@ func TestRunIntegrationSentWithChip(t *testing.T) {
 	// The chip sits between the author and the time and shows the icon, with
 	// the app name as its text alternative; the body loses the footer.
 	assertOrder(t, body,
-		`<span class="author">Alice</span><span class="badge-sent-with" title="Sent with Example Agent">Sent with <img class="sent-with-icon" src="`+savedAvatarPath(appIcon)+`" alt="Example Agent"></span>`,
+		`<span class="author">Alice</span><span class="badge-sent-with has-icon" title="Sent with Example Agent"><span class="sent-with-label">Sent with</span><img class="sent-with-icon" src="`+savedAvatarPath(appIcon)+`" alt="Example Agent"></span>`,
 		`<span class="time" title="2023-11-14T22:24:21Z">`,
 		`<div class="message-body">まとめを作りました。</div>`)
 	assertOrder(t, body,
@@ -760,13 +776,20 @@ func TestRunIntegrationSentWithChip(t *testing.T) {
 	assertOrder(t, body,
 		`<div class="message-body">compte rendu</div>`,
 		`<div class="message-footer"><strong>Envoyé avec</strong> Example Agent</div>`)
+	assertOrder(t, body,
+		`<div class="message-body">nameless</div>`,
+		`<div class="message-footer"><strong>Sent using</strong> Nameless Agent</div>`)
+	assertEndpointCounts(t, got.Server, map[string]int{"/files/nameless.png": 0})
+	if got.Server.Count("/files/missing.png") == 0 {
+		t.Fatal("the missing icon of a named mcp_app was never asked for")
+	}
 	mustNotContain(t, body, `Sent using</strong> Other Agent`)
 	mustNotContain(t, body, `使用して送信されました</strong> Example Agent`)
-	if n := strings.Count(body, `<span class="badge-sent-with"`); n != 2 {
+	if n := strings.Count(body, `<span class="badge-sent-with`); n != 2 {
 		t.Fatalf("badge-sent-with count = %d, want 2", n)
 	}
-	if n := strings.Count(body, `<div class="message-footer">`); n != 1 {
-		t.Fatalf("message-footer count = %d, want 1", n)
+	if n := strings.Count(body, `<div class="message-footer">`); n != 2 {
+		t.Fatalf("message-footer count = %d, want 2", n)
 	}
 }
 

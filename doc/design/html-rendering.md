@@ -110,7 +110,7 @@ Slack の MCP server を通じて app(Cursor など)が user の代わりに投�
   - `Sent with` は footer の label の言語によらず固定の英語とする(`APP` chip と同じく出力の言語を持たないため)。
   - icon は `mcp_app.icons` の `image_72`(無ければ `image_48`)を、bot の app icon と同じく avatar として保存する(Authorization header を付けない公開 asset)。chip の `title` を `Sent with <app 名>`、icon の代替テキストを app 名とする。
   - icon を保存できない場合は、icon の位置に app 名を太字で表示する。
-  - chip は灰色の背景に本文より小さい muted color の文字で、1 行に収める。投稿者名の行に収まらない長い app 名は省略記号で切る。行の幅が足りない場合は、投稿者名より先に chip を縮め、投稿者名を折り返さない。
+  - chip は灰色の背景に本文より小さい muted color の文字で、1 行に収める。投稿者名の行に収まらない長い app 名は省略記号で切る。行の幅が足りない場合は、投稿者名より先に chip を縮め、投稿者名を折り返さない。icon のある chip は `Sent with` の文字から縮め、icon と余白の幅(22px)より狭くしない。この幅の分だけ、chip が無い場合より投稿者名が早く折り返すことがある。
 - `mcp_app` を持たない投稿で footer を判別した場合は、footer を本文の直下(画像、添付ファイル、URL preview より前)に、本文より小さい muted color の 1 行として表示する。footer も本文と同じ規則で mrkdwn から変換する(label は太字になる)。footer 内の mention はハイライトを付けず、周囲の文字と同じ色で表示する。
 - footer を除いた本文は、footer の前の空白を除いて表示する。本文が空になる場合は本文を表示せず、chip または footer だけを表示する。編集済みの「(edited)」は本文の末尾に付ける(本文が空の場合は「メッセージ種別(subtype)の表示」の fallback に従う)。
 - mention の表示名解決は footer を含む `text` 全体を対象とする。

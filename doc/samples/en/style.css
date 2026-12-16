@@ -202,11 +202,24 @@ body {
   line-height: 18px;
 }
 .sent-with-app { font-weight: 700; }
+/* With an icon, the label gives way first and the icon stays in view: the
+   chip never gets narrower than the icon and its padding. */
+.badge-sent-with.has-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 22px;
+}
+.sent-with-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sent-with-icon {
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  vertical-align: -2px;
 }
 .time {
   flex: none;

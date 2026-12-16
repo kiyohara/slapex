@@ -137,13 +137,16 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 	v.IsBot = isBotMessage(m, b.users[m.User])
 	v.Italic = m.Subtype == "me_message"
 	text, footer := splitSentUsingFooter(m.Text, m.MCPAttribution())
+	// The chip's icon is asked for before the body's emoji, in the order the
+	// page shows them (cache.md, the order of the manifest's assets).
+	sentWith := m.MCPApp != nil && m.MCPApp.Name != ""
+	if sentWith {
+		b.addSentWith(v, m.MCPApp)
+	}
 	if text != "" {
 		v.Body = render.Mrkdwn(text, b)
 	}
-	switch {
-	case m.MCPApp != nil && m.MCPApp.Name != "":
-		b.addSentWith(v, m.MCPApp)
-	case footer != "":
+	if footer != "" && !sentWith {
 		// collectUserIDs scans the whole m.Text, footer included, so a
 		// mention in the footer is resolved like one in the body.
 		v.Footer = render.Mrkdwn(footer, b)

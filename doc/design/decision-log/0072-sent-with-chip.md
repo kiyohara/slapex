@@ -62,7 +62,7 @@ chip の中身:
 - footer の判別: `blocks` に `block_id` が `mcp_attribution_footer` の `context` block があり、その最初の `mrkdwn` element の文字列で `text` が終わり、その直前が `text` の先頭または空白の場合は、それを footer とする。それ以外は 0070 の規則で判別する。
 - 表示の出し分け: `mcp_app` が空でない `name` を持つ投稿は、投稿者名の右(`APP` chip がある場合はその右)、投稿時刻の左に、`Sent with` と app icon の chip を出す。footer は本文から切り離し、本文の下には出さない。`mcp_app` を持たない投稿で footer を判別した場合は、0070 のとおり本文の下の 1 行として出す。
 - chip の中身: icon は `mcp_app.icons` の `image_72`(無ければ `image_48`)を avatar として保存する。chip の `title` と icon の代替テキストには app 名を入れる。icon を保存できない場合は、icon の位置に app 名を太字で出す。
-- chip の見た目: 灰色の背景に小さい muted color の文字で 1 行に収め、長い app 名は省略記号で切る。行の幅が足りない場合は投稿者名より先に chip を縮め、投稿者名を折り返さない(PR #311 の review の指摘)。
+- chip の見た目: 灰色の背景に小さい muted color の文字で 1 行に収め、長い app 名は省略記号で切る。行の幅が足りない場合は投稿者名より先に chip を縮め、投稿者名を折り返さない(PR #311 の 1 回目の review の指摘)。icon のある chip は `Sent with` の文字から縮め、icon と余白の幅(22px)より狭くしない。幅の狭い画面で投稿者名が長いと、chip が余白だけの帯になり icon が見えなくなるためである(2 回目の review の指摘)。この幅の分だけ、chip が無い場合より投稿者名が早く折り返すことがある。icon を求める順は、表示と同じく本文の emoji より前にする。
 - footer だけの `text` は本文を表示しない。
 
 0070 の表示は、`mcp_app` を持たない投稿にそのまま残る。0070 の判別の規則は、attribution block が無い場合の fallback として残る。
@@ -78,6 +78,7 @@ chip の中身:
 - `internal/slack` の `Message` は `mcp_app` と `blocks` を読む。`blocks` の element は block の種類ごとに形が異なるため、attribution block の element だけを読む。
 - `internal/export/message_view.go` の `splitSentUsingFooter` は attribution block を優先して footer を切り離す。`mcp_app` を持つ投稿は `render.MessageView.SentWith`(app 名)と `SentWithIcon`(保存した icon)を、持たない投稿は `Footer` を埋める。
 - template は `message-head` に `badge-sent-with` を、本文の下に `message-footer` を出す。`style.css` は両方を持つ。
+- `doc/design/output-format.md` の保存する asset と、`doc/design/cache.md` の manifest の `assets` の順に、`mcp_app` の icon を加えた。
 - 同梱 sample export の `style.css` が変わる。sample の fixture には app 経由の投稿が無いため、`index.html` の見た目は変わらない。
 
 ## 後から見直す条件

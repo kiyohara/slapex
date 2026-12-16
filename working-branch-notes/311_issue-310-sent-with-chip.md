@@ -12,7 +12,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 
 ## 現在の状況
 
-- 1 回目の review cycle(`claude-code-2624eb3-20261216022339`)は収束した。その後、ユーザーが生の API response を取得し、`mcp_app` と attribution block が見つかった。ユーザーの判断で PR #311 のまま表示と判別を作り直した(2 回目の変更)。新しい review cycle を P2 から回す。
+- 1 回目の review cycle(`claude-code-2624eb3-20261216022339`)は収束した。その後、ユーザーが生の API response を取得し、`mcp_app` と attribution block が見つかった。ユーザーの判断で PR #311 のまま表示と判別を作り直した(2 回目の変更)。2 回目の review cycle(`claude-code-3cf0ec8-20261216061138`)の指摘 4 件に P4 で対応した。次は P5。
 
 ## 決定事項
 
@@ -31,7 +31,8 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 - 表示(2 回目の変更):
   - `mcp_app` が空でない `name` を持つ投稿: 投稿者名の右(`APP` chip の右)、時刻の左に `Sent with` + app icon の chip。icon は `mcp_app.icons`(`image_72`、無ければ `image_48`)を `output.KindAvatar` で保存する(bot_profile の icon と同じ経路。`downloadNeedsAuth` は `files.slack.com` だけなので Authorization header は付かない)。chip の `title` は `Sent with <app 名>`、icon の `alt` は app 名。icon を保存できなければ app 名を太字で出す。footer は本文から切り離して出さない。
   - `mcp_app` を持たない投稿で footer を判別した場合: 0070 の `message-footer`(本文の直下の 1 行)に戻した。
-  - chip の CSS は 1 回目の P4 の修正(`flex: 1 1 0`、`max-width: max-content`、`min-width: 0`、省略記号)を保ち、`.sent-with-icon`(14px 四方、角丸 3px)を足した。chip に mrkdwn を通さなくなったため `.badge-sent-with .mention` は消した。
+  - chip の CSS は 1 回目の P4 の修正(`flex: 1 1 0`、`max-width: max-content`、`min-width: 0`、省略記号)を保ち、`.sent-with-icon`(14px 四方、角丸 3px)を足した。2 回目の P4 で、icon のある chip を `.badge-sent-with.has-icon`(`inline-flex`、`min-width: 22px`)にし、`Sent with` を `.sent-with-label`(省略記号)に分け、icon を `flex: none` にした。chip が縮むときは文字から削り、icon は残る。
+  - icon を求める順は、表示と同じく本文の emoji より前(2 回目の P4 で `addSentWith` を本文の変換より前に移した)。`output-format.md` と `cache.md` の列挙に加えた。chip に mrkdwn を通さなくなったため `.badge-sent-with .mention` は消した。
   - `Sent with` は固定の英語(出力は言語を持たず、`APP` chip も英語のため)。
 - 判別(2 回目の変更): attribution block の最初の mrkdwn element の文字列で `text` が終わり、その直前が先頭か空白なら footer とする(locale を問わない)。それ以外は 0070 の正規表現(1 回目の変更で足した app 名の capture group は戻した)。
 - 実装(2 回目の変更):
@@ -54,8 +55,10 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 - P4: 指摘 2 件へ処置を返信し、CI の完了を確かめる。(完了。`ccebdf5` で 5 件すべて success)
 - 再確認(P5)を subagent に委譲する。(完了)
 - (人間)1 回目の cycle で resolve 可とした 2 thread を、resolve 可の返信を確かめて GitHub UI で resolve する。
-- 2 回目の変更を push し、CI の完了を確かめる。
-- 新しい review cycle を P2 から回す。
+- 2 回目の変更を push し、CI の完了を確かめる。(完了。`3cf0ec8` で 5 件すべて success)
+- 新しい review cycle を P2 から回す。(完了)
+- 2 回目の cycle の P4: 指摘 4 件へ処置を返信し、CI の完了を確かめる。
+- 2 回目の cycle の再確認(P5)を subagent に委譲する。
 - (人間)branch の build で実データを再 export し、新旧の投稿の見た目を確かめる(agent は token を扱わない)。
 - (人間)PR を merge する。
 
@@ -79,6 +82,10 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 | 2 回目の変更の test が効くこと | `splitSentUsingFooter` の attribution block の分岐と `messageView` の `mcp_app` の分岐を一時的に無効にすると、`TestSplitSentUsingFooter` と `TestRunIntegrationSentWithChip` が失敗した(確認後に戻した) |
 | 2 回目の変更後の `update-sample-exports` | `style.css` は template と一致(commit する)。`index.html` は日時だけの差分のため戻した |
 | 2 回目の変更の目視(参考) | 架空の markup(icon 付きの chip、icon の無い chip、長い投稿者名と icon 付きの chip、`mcp_app` の無い footer)を in-app browser に描画した。幅 900px と 375px で chip は 1 行・高さ 18px、icon は 14px 四方。375px で長い投稿者名は折り返すが、chip を外しても高さは同じで、chip が原因ではない。preview は gitignore 済み directory に作り、確認後に削除した |
+| 2 回目の cycle の P4 の修正後の `gofmt -l .`、`go vet ./...`、`go test -count=1 ./...`、`git diff --check` | pass。gofmt と diff の check は出力なし |
+| 2 回目の cycle の P4 の test が効くこと | `mcp_app.name` の条件を外すと `TestRunIntegrationSentWithChip` が、`addSentWith` を本文の変換の後に戻すと `TestRunIntegrationAssetPlanMatchesRender` と `TestRunIntegrationAssetPlanWithReuseCache` が失敗した(確認後に戻した) |
+| 2 回目の cycle の P4 の `update-sample-exports` | `style.css` は template と一致(commit する)。`index.html` は日時だけの差分のため戻した |
+| 2 回目の cycle の P4 の目視(参考) | 架空の markup を in-app browser に描画した。幅 375px で、長い投稿者名と中くらいの投稿者名の chip は 22px に縮み、icon(14px)が残った。この 2 件の投稿者名は chip を外しても同じ行数だった。幅 900px では chip は `Sent with` と icon を省略せずに出した。preview は gitignore 済み directory に作り、確認後に削除した |
 | 目視(参考) | ユーザーの実 export の該当投稿の markup を新しい構造に置き換え、新しい `style.css` で in-app browser に描画した。chip は投稿者名と時刻の間に灰色の小さい chip として出て、Issue のスクリーンショットに近い。幅 420px で長い app 名を入れると chip が省略記号で縮み、時刻は行内に残った。preview は repo 内の gitignore 済み directory に作り、確認後に削除した(実在の名前を含むため commit しない) |
 
 ## リスク・ブロッカー
@@ -104,3 +111,11 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 - 2026-12-16: P5。再確認の結果は修正確認済み 2、スコープ外として確認済み 0、対応不要として確認済み 0、未対応 0。2 thread とも resolve 可。完了要約は Reviewed head `ccebdf5`。
 - 2026-12-16: P6。再確認の参考の指摘(PR description の「レビューしてほしい点」と本 note の「決定事項」に修正前の `flex: 0 1 auto` が残る)を受けて両方を直した。この note の更新は `ccebdf5` より後の note だけの commit である。
 - 2026-12-16: 2 回目の変更。ユーザーが follow-up として生の JSON を取得し、`mcp_app` と attribution block が見つかった。ユーザーの判断で PR #311 のまま、`mcp_app` の有無による chip / footer の出し分け、icon の保存、attribution block を優先する判別に作り直した。1 回目の review cycle の後の変更のため、新しい review cycle を P2 から回す。
+- 2026-12-16: 2 回目の変更の P2 / P3。review cycle `claude-code-3cf0ec8-20261216061138`、Reviewed head `3cf0ec8`。指摘 4 件(inline 4 / top-level 0。`[must]` 1、`[imo]` 2、`[nits]` 1)。0 件でないため P4 へ。
+- 2026-12-16: 2 回目の cycle の P4。処置の内訳は「採用し修正した」4 件。
+  - `[must]` `mcp_app` の icon が `output-format.md` の保存 asset と `cache.md` の manifest の順の列挙に無い: 両方に加えた。順は、表示と同じく本文の emoji より前に揃えた(実装も変えた)。
+  - `[nits]` `mcp_app.name` が空の分岐の test が無い: case 6c に name の無い `mcp_app` の投稿を足し、footer になり icon を求めないことを固定した(icon の path を fake server に登録し、request 数 0 を確かめる)。
+  - `[imo]` planner が icon を求めることを test で固定していない: `allAssetPathsScenario` に `mcp_app` と本文の emoji を持つ投稿を足し、計画の順を固定した。
+  - `[imo]` 狭い幅で chip が余白だけの帯になり icon が消える: 提案の `flex: none` は投稿者名の折り返しを増やすため、代わりに `Sent with` の文字から縮めて icon を残す形にした(`min-width: 22px`)。
+  - スコープ外とした指摘は無く、follow-up の候補は無い。
+  - 出力生成系 skill の再判断: `update-sample-exports` を再実行した(`style.css` だけ commit)。screenshot と demo GIF は引き続き適用しない。
