@@ -56,7 +56,9 @@ type MessageView struct {
 	Edited                  bool
 	Italic                  bool
 	Body                    template.HTML
-	Footer                  template.HTML // "Sent using <app>" line split off the body (html-rendering.md)
+	Footer                  template.HTML // "Sent using <app>" line split off the body of a post without mcp_app (html-rendering.md)
+	SentWith                string        // mcp_app name: renders the "Sent with" chip next to the author (html-rendering.md)
+	SentWithIcon            string        // saved mcp_app icon for the chip; empty shows the name instead
 	Images                  []ImageView
 	FilesList               []FileView
 	Unfurls                 []UnfurlView

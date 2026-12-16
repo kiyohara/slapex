@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -688,6 +689,107 @@ func TestRunIntegrationSentUsingFooter(t *testing.T) {
 	mustContain(t, body, `<div class="message-body"><strong>Sent using</strong> Cursor<br>is not a footer here</div>`)
 	if n := strings.Count(body, `<div class="message-footer">`); n != 3 {
 		t.Fatalf("message-footer count = %d, want 3", n)
+	}
+}
+
+// --- case 6c: a post with mcp_app shows the "Sent with" chip (Issue #310) --
+
+func TestRunIntegrationSentWithChip(t *testing.T) {
+	t.Parallel()
+
+	const appIcon = "mcp_app icon"
+	attribution := func(mrkdwn string) []slack.Block {
+		return []slack.Block{{
+			Type:     "context",
+			BlockID:  "mcp_attribution_footer",
+			Elements: json.RawMessage(`[{"type":"mrkdwn","text":"` + mrkdwn + `","verbatim":false}]`),
+		}}
+	}
+
+	sc := baseScenario()
+	sc.Assets = map[string]fakeAsset{
+		// The icon is a public asset: the fake server refuses it if the
+		// token comes along.
+		"/files/mcp-app.png": {ContentType: "image/png", Body: appIcon, RejectAuth: true},
+		// Served if asked for, so a request for it would be counted.
+		"/files/nameless.png": pngAsset("nameless icon"),
+	}
+	sc.AssetFaults = map[string]*endpointFault{
+		"/files/missing.png": {sticky: &faultResponse{httpStatus: http.StatusNotFound}},
+	}
+	sc.Messages = []slack.Message{
+		{
+			// The shape of a newer post in the raw API response: mcp_app and
+			// the attribution block that repeats the footer ending text.
+			Type: "message",
+			TS:   "1700000661.000000",
+			User: "U01",
+			Text: "まとめを作りました。 *使用して送信されました* Example Agent",
+			MCPApp: &slack.MCPApp{ID: "A01", Name: "Example Agent", Icons: slack.BotIcons{
+				Image48: "{{base}}/files/mcp-app.png", Image72: "{{base}}/files/mcp-app.png",
+			}},
+			Blocks: attribution("*使用して送信されました* Example Agent"),
+		},
+		{
+			// The icon is missing: the app name stands in for it.
+			Type:   "message",
+			TS:     "1700000662.000000",
+			User:   "U02",
+			Text:   "status update\n*Sent using* Other Agent",
+			MCPApp: &slack.MCPApp{ID: "A02", Name: "Other Agent", Icons: slack.BotIcons{Image72: "{{base}}/files/missing.png"}},
+			Blocks: attribution("*Sent using* Other Agent"),
+		},
+		{
+			// An mcp_app without a name shows no chip: the footer stays under
+			// the body, and the icon is not saved.
+			Type:   "message",
+			TS:     "1700000664.000000",
+			User:   "U02",
+			Text:   "nameless *Sent using* Nameless Agent",
+			MCPApp: &slack.MCPApp{ID: "A03", Icons: slack.BotIcons{Image72: "{{base}}/files/nameless.png"}},
+			Blocks: attribution("*Sent using* Nameless Agent"),
+		},
+		{
+			// An older post has no mcp_app: the footer stays under the body,
+			// found through the block even in a locale the regexp does not
+			// know.
+			Type:   "message",
+			TS:     "1700000663.000000",
+			User:   "U01",
+			Text:   "compte rendu *Envoyé avec* Example Agent",
+			Blocks: attribution("*Envoyé avec* Example Agent"),
+		},
+	}
+
+	got := runExportScenario(t, sc, renderingOptions(t))
+	body := readIndexHTML(t, got.OutputDir)
+
+	// The chip sits between the author and the time and shows the icon, with
+	// the app name as its text alternative; the body loses the footer.
+	assertOrder(t, body,
+		`<span class="author">Alice</span><span class="badge-sent-with has-icon" title="Sent with Example Agent"><span class="sent-with-label">Sent with</span><img class="sent-with-icon" src="`+savedAvatarPath(appIcon)+`" alt="Example Agent"></span>`,
+		`<span class="time" title="2023-11-14T22:24:21Z">`,
+		`<div class="message-body">まとめを作りました。</div>`)
+	assertOrder(t, body,
+		`<span class="author">Bob</span><span class="badge-sent-with" title="Sent with Other Agent">Sent with <span class="sent-with-app">Other Agent</span></span>`,
+		`<div class="message-body">status update</div>`)
+	assertOrder(t, body,
+		`<div class="message-body">compte rendu</div>`,
+		`<div class="message-footer"><strong>Envoyé avec</strong> Example Agent</div>`)
+	assertOrder(t, body,
+		`<div class="message-body">nameless</div>`,
+		`<div class="message-footer"><strong>Sent using</strong> Nameless Agent</div>`)
+	assertEndpointCounts(t, got.Server, map[string]int{"/files/nameless.png": 0})
+	if got.Server.Count("/files/missing.png") == 0 {
+		t.Fatal("the missing icon of a named mcp_app was never asked for")
+	}
+	mustNotContain(t, body, `Sent using</strong> Other Agent`)
+	mustNotContain(t, body, `使用して送信されました</strong> Example Agent`)
+	if n := strings.Count(body, `<span class="badge-sent-with`); n != 2 {
+		t.Fatalf("badge-sent-with count = %d, want 2", n)
+	}
+	if n := strings.Count(body, `<div class="message-footer">`); n != 2 {
+		t.Fatalf("message-footer count = %d, want 2", n)
 	}
 }
 

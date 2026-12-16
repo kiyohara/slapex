@@ -50,6 +50,8 @@
       <div class="message-head">
         <span class="author">{{.Author}}</span>
         {{- if .IsBot}}<span class="badge-app">APP</span>{{end}}
+        {{- if .SentWithIcon}}<span class="badge-sent-with has-icon" title="Sent with {{.SentWith}}"><span class="sent-with-label">Sent with</span><img class="sent-with-icon" src="{{.SentWithIcon}}" alt="{{.SentWith}}"></span>
+        {{- else if .SentWith}}<span class="badge-sent-with" title="Sent with {{.SentWith}}">Sent with <span class="sent-with-app">{{.SentWith}}</span></span>{{end}}
         <span class="time" title="{{.TimeISO}}">{{.TimeLabel}}</span>
       </div>
       {{- if .Body}}

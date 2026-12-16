@@ -93,6 +93,17 @@ slash command の `in_channel` 応答、incoming webhook、`response_url` 経由
 - `bots.info` の失敗(`bot_not_found`、scope 不足、ネットワークエラーなど)は警告して継続し、export 全体は失敗させない。`users.info` の失敗と同じ扱いである。
 - 必要な scope は `users:read` で、既存の manifest から追加は要らない(`../help/slack-app-setup.md`)。
 
+### MCP server 経由の投稿
+
+Slack の MCP server を通じて app が user の代わりに投稿した message は、通常の user の投稿として返る(`user` を持ち、`bot_id`、`bot_profile`、`subtype` を持たない)。送信元の app は次の field から分かる。いずれも Slack の文書に記述が無く、2026-12-16 に `conversations.history` の生の response で確かめた形である(`decision-log/0072-sent-with-chip.md`)。
+
+- `text` の末尾に `*使用して送信されました* <app 名>`(英語 locale では `*Sent using* <app 名>`)の footer が付く。
+- `blocks` の最後に、`block_id` が `mcp_attribution_footer` の `context` block が付く。その最初の element は `mrkdwn` で、文字列は `text` の末尾の footer と同じである。
+- 新しい投稿だけが `mcp_app`(`id`、`name`、`icons` の `image_32` から `image_72`)を持つ。icon の URL は `bot_profile` の icon と同じ公開 asset の host にある。
+- `app_id` は送信元の app ごとの値ではなく、異なる app から送った投稿でも同じ値だった。slapex は使わない。
+
+slapex は `mcp_app` と、`blocks` のうち attribution block の element だけを読む。他の block は種類ごとに element の形が異なるため、中身を解釈しない。表示は `html-rendering.md` の「app 経由の投稿の表示」に従い、`mcp_app.icons` は bot の app icon と同じく avatar として認証なしで保存する。追加の API 呼び出しと scope は要らない。
+
 ## emoji 解決
 
 - カスタム絵文字は `emoji.list` を 1 回取得する。`alias:<name>` 形式の alias は再帰的に解決し、循環を検出したら打ち切る。

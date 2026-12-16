@@ -1,9 +1,9 @@
 # 0070 app 経由の投稿の footer の表示
 
-- 状態: decided
+- 状態: decided(`mcp_app` を持つ投稿の表示と、attribution block による判別は [0072-sent-with-chip.md](0072-sent-with-chip.md) で追加)
 - 作成日: 2026-11-03
-- 最終更新日: 2026-11-03
-- 関連: `doc/design/html-rendering.md`, [0026-mrkdwn-html-conversion.md](0026-mrkdwn-html-conversion.md)
+- 最終更新日: 2026-12-16
+- 関連: `doc/design/html-rendering.md`(「app 経由の投稿の表示」。本文の「app 経由の投稿の footer」は 0072 で改めた節名), [0026-mrkdwn-html-conversion.md](0026-mrkdwn-html-conversion.md), [0072-sent-with-chip.md](0072-sent-with-chip.md)
 
 ## 背景
 

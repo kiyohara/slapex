@@ -36,14 +36,40 @@ func TestWriteStyleCSSKeepsTimestampsFromWrapping(t *testing.T) {
 	editedBlock := cssBlock(t, css, ".edited")
 	assertCSSDeclaration(t, editedBlock, "font-style", "normal")
 
-	// The "Sent using <app>" footer reads as quiet context under the body,
-	// mentions included (Issue #303).
+	// The "Sent using <app>" footer of a post without mcp_app reads as quiet
+	// context under the body, mentions included (Issue #303).
 	footerBlock := cssBlock(t, css, ".message-footer")
 	assertCSSDeclaration(t, footerBlock, "color", "var(--muted)")
 	assertCSSDeclaration(t, footerBlock, "font-size", "12px")
 	footerMentionBlock := cssBlock(t, css, ".message-footer .mention")
 	assertCSSDeclaration(t, footerMentionBlock, "color", "inherit")
 	assertCSSDeclaration(t, footerMentionBlock, "background", "none")
+
+	// The "Sent with <app icon>" chip of a post with mcp_app is quiet text on
+	// a grey pill, and cuts a long app name instead of wrapping the head
+	// (Issue #310).
+	sentWithBlock := cssBlock(t, css, ".badge-sent-with")
+	assertCSSDeclaration(t, sentWithBlock, "background", "var(--line)")
+	assertCSSDeclaration(t, sentWithBlock, "color", "var(--muted)")
+	assertCSSDeclaration(t, sentWithBlock, "font-size", "12px")
+	assertCSSDeclaration(t, sentWithBlock, "white-space", "nowrap")
+	assertCSSDeclaration(t, sentWithBlock, "text-overflow", "ellipsis")
+	// The chip, not the author name, shrinks first when the head runs out of
+	// room, so the author name stays on one line.
+	assertCSSDeclaration(t, sentWithBlock, "flex", "1 1 0")
+	assertCSSDeclaration(t, sentWithBlock, "max-width", "max-content")
+	// The app icon is a small square in the chip's line, not an avatar. When
+	// the chip shrinks, the label gives way and the icon stays in view.
+	hasIconBlock := cssBlock(t, css, ".badge-sent-with.has-icon")
+	assertCSSDeclaration(t, hasIconBlock, "display", "inline-flex")
+	assertCSSDeclaration(t, hasIconBlock, "min-width", "22px")
+	labelBlock := cssBlock(t, css, ".sent-with-label")
+	assertCSSDeclaration(t, labelBlock, "min-width", "0")
+	assertCSSDeclaration(t, labelBlock, "text-overflow", "ellipsis")
+	sentWithIconBlock := cssBlock(t, css, ".sent-with-icon")
+	assertCSSDeclaration(t, sentWithIconBlock, "flex", "none")
+	assertCSSDeclaration(t, sentWithIconBlock, "width", "14px")
+	assertCSSDeclaration(t, sentWithIconBlock, "height", "14px")
 }
 
 func TestWriteStyleCSSDistinguishesThreadFromUnfurl(t *testing.T) {
