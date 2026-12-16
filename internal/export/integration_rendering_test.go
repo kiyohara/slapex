@@ -629,7 +629,8 @@ func TestRunIntegrationEditedMessage(t *testing.T) {
 	}
 }
 
-// --- case 6b: "Sent using <app>" footer renders under the body (Issue #303) --
+// --- case 6b: "Sent using <app>" footer renders as the "Sent with" chip -----
+// (Issue #303, Issue #310)
 
 func TestRunIntegrationSentUsingFooter(t *testing.T) {
 	t.Parallel()
@@ -671,23 +672,27 @@ func TestRunIntegrationSentUsingFooter(t *testing.T) {
 	got := runExportScenario(t, sc, renderingOptions(t))
 	body := readIndexHTML(t, got.OutputDir)
 
-	mustContain(t, body, `<div class="message-body">まとめを作りました。</div>`)
-	mustContain(t, body, `<div class="message-footer"><strong>使用して送信されました</strong> Cursor</div>`)
-	// The footer goes under the body and before attachments; (edited) stays
-	// with the body, and a mention in the footer is resolved.
+	// The chip sits between the author and the time, and the body loses the
+	// footer.
 	assertOrder(t, body,
+		`<span class="author">Alice</span><span class="badge-sent-with">Sent with <span class="sent-with-app">Cursor</span></span>`,
+		`<span class="time" title="2023-11-14T22:24:11Z">`,
+		`<div class="message-body">まとめを作りました。</div>`)
+	// (edited) stays with the body, and a mention as the app is resolved.
+	assertOrder(t, body,
+		`<span class="author">Bob</span><span class="badge-sent-with">Sent with <span class="sent-with-app"><span class="mention">@Alice</span></span></span>`,
 		`<div class="message-body">status update <span class="edited">(edited)</span></div>`,
-		`<div class="message-footer"><strong>Sent using</strong> <span class="mention">@Alice</span></div>`,
 		`Preview after footer`)
-	// A text that is only the footer renders no empty body.
+	// A text that is only the footer renders the chip and no empty body.
 	assertOrder(t, body,
-		`<span class="time" title="2023-11-14T22:24:14Z">`,
-		`<div class="message-footer"><strong>Sent using</strong> Cursor</div>`)
+		`<span class="author">Alice</span><span class="badge-sent-with">Sent with <span class="sent-with-app">Cursor</span></span>`,
+		`<span class="time" title="2023-11-14T22:24:14Z">`)
 	mustNotContain(t, body, `<div class="message-body"></div>`)
 	// A label that does not end the text stays in the body.
 	mustContain(t, body, `<div class="message-body"><strong>Sent using</strong> Cursor<br>is not a footer here</div>`)
-	if n := strings.Count(body, `<div class="message-footer">`); n != 3 {
-		t.Fatalf("message-footer count = %d, want 3", n)
+	mustNotContain(t, body, `message-footer`)
+	if n := strings.Count(body, `<span class="badge-sent-with">`); n != 3 {
+		t.Fatalf("badge-sent-with count = %d, want 3", n)
 	}
 }
 

@@ -180,6 +180,25 @@ body {
   line-height: 14px;
   text-transform: uppercase;
 }
+/* Slack's "Sent with <app icon>" chip next to the author name of a post an
+   app made on the user's behalf (doc/design/html-rendering.md, decision log
+   0072). slapex has no app icon, so the app name stands in for it. A long
+   app name is cut with an ellipsis rather than wrapping the head row. */
+.badge-sent-with {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.sent-with-app { font-weight: 700; }
 .time {
   flex: none;
   color: var(--muted);
@@ -198,14 +217,8 @@ body {
   border-radius: 3px;
   padding: 0 2px;
 }
-/* "Sent using <app>" footer: a quiet line under the body, like Slack's context text */
-.message-footer {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.message-footer .mention {
+/* A mention as the app in the "Sent with" chip reads as plain chip text. */
+.badge-sent-with .mention {
   color: inherit;
   background: none;
   padding: 0;

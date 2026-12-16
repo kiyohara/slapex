@@ -135,14 +135,14 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 	v.AvatarInitial = initialOf(v.Author)
 	v.IsBot = isBotMessage(m, b.users[m.User])
 	v.Italic = m.Subtype == "me_message"
-	text, footer := splitSentUsingFooter(m.Text)
+	text, app := splitSentUsingFooter(m.Text)
 	if text != "" {
 		v.Body = render.Mrkdwn(text, b)
 	}
-	if footer != "" {
+	if app != "" {
 		// collectUserIDs scans the whole m.Text, footer included, so a
-		// mention in the footer is resolved like one in the body.
-		v.Footer = render.Mrkdwn(footer, b)
+		// mention as the app is resolved like one in the body.
+		v.SentWith = render.Mrkdwn(app, b)
 	}
 	b.addFiles(v, m)
 	b.addUnfurls(v, m)
@@ -160,22 +160,23 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 // " *使用して送信されました* Cursor" or "\n*Sent using* <@U0123>": the bold
 // label, a space and the app, ending the text. The label is localized by
 // Slack; only the Japanese and English ones are known (html-rendering.md
-// 「app 経由の投稿の footer」, decision log 0070). The greedy prefix picks the
+// 「app 経由の投稿の表示」, decision log 0072). The greedy prefix picks the
 // last label, as Slack appends only one footer, and the app excludes
 // backticks so a body ending in inline code with a label keeps its code span.
-var reSentUsingFooter = regexp.MustCompile("(?s)^(?:.*\\s)?(\\*(?:使用して送信されました|Sent using)\\* +[^\\n`]*[^\\s`])\\s*$")
+// Group 1 is the whole footer and group 2 the app.
+var reSentUsingFooter = regexp.MustCompile("(?s)^(?:.*\\s)?(\\*(?:使用して送信されました|Sent using)\\* +([^\\n`]*[^\\s`]))\\s*$")
 
 // splitSentUsingFooter splits a trailing "Sent using <app>" footer off a
-// message text, so the body and the footer render apart. Without such a
-// footer it returns the text unchanged and an empty footer. The body loses
-// the whitespace before the footer and is empty when the text was only the
-// footer.
-func splitSentUsingFooter(text string) (body, footer string) {
+// message text and returns the body and the app, so the app can render as the
+// "Sent with" chip next to the author. Without such a footer it returns the
+// text unchanged and an empty app. The body loses the whitespace before the
+// footer and is empty when the text was only the footer.
+func splitSentUsingFooter(text string) (body, app string) {
 	loc := reSentUsingFooter.FindStringSubmatchIndex(text)
 	if loc == nil {
 		return text, ""
 	}
-	return strings.TrimRightFunc(text[:loc[2]], unicode.IsSpace), text[loc[2]:loc[3]]
+	return strings.TrimRightFunc(text[:loc[2]], unicode.IsSpace), text[loc[4]:loc[5]]
 }
 
 func (b *messageViewBuilder) systemBody(m *slack.Message) template.HTML {

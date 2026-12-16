@@ -1,8 +1,8 @@
 # 0070 app 経由の投稿の footer の表示
 
-- 状態: decided
+- 状態: superseded(表示は [0072-sent-with-chip.md](0072-sent-with-chip.md) で上書き。判別の規則は維持)
 - 作成日: 2026-11-03
-- 最終更新日: 2026-11-03
+- 最終更新日: 2026-12-16
 - 関連: `doc/design/html-rendering.md`, [0026-mrkdwn-html-conversion.md](0026-mrkdwn-html-conversion.md)
 
 ## 背景

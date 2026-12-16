@@ -36,14 +36,21 @@ func TestWriteStyleCSSKeepsTimestampsFromWrapping(t *testing.T) {
 	editedBlock := cssBlock(t, css, ".edited")
 	assertCSSDeclaration(t, editedBlock, "font-style", "normal")
 
-	// The "Sent using <app>" footer reads as quiet context under the body,
-	// mentions included (Issue #303).
-	footerBlock := cssBlock(t, css, ".message-footer")
-	assertCSSDeclaration(t, footerBlock, "color", "var(--muted)")
-	assertCSSDeclaration(t, footerBlock, "font-size", "12px")
-	footerMentionBlock := cssBlock(t, css, ".message-footer .mention")
-	assertCSSDeclaration(t, footerMentionBlock, "color", "inherit")
-	assertCSSDeclaration(t, footerMentionBlock, "background", "none")
+	// The "Sent with <app>" chip is quiet text on a grey pill, mentions
+	// included, and cuts a long app name instead of wrapping the head
+	// (Issue #310).
+	sentWithBlock := cssBlock(t, css, ".badge-sent-with")
+	assertCSSDeclaration(t, sentWithBlock, "background", "var(--line)")
+	assertCSSDeclaration(t, sentWithBlock, "color", "var(--muted)")
+	assertCSSDeclaration(t, sentWithBlock, "font-size", "12px")
+	assertCSSDeclaration(t, sentWithBlock, "white-space", "nowrap")
+	assertCSSDeclaration(t, sentWithBlock, "text-overflow", "ellipsis")
+	sentWithMentionBlock := cssBlock(t, css, ".badge-sent-with .mention")
+	assertCSSDeclaration(t, sentWithMentionBlock, "color", "inherit")
+	assertCSSDeclaration(t, sentWithMentionBlock, "background", "none")
+	if strings.Contains(css, ".message-footer") {
+		t.Fatal("style.css still styles the removed .message-footer")
+	}
 }
 
 func TestWriteStyleCSSDistinguishesThreadFromUnfurl(t *testing.T) {
