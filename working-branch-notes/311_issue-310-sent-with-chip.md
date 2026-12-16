@@ -12,7 +12,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 
 ## 現在の状況
 
-- P4(review の指摘への対応)。review cycle `claude-code-2624eb3-20261216022339` の指摘 2 件をどちらも採用して修正した。
+- P6(終了)。review cycle `claude-code-2624eb3-20261216022339` は 1 周で収束した。指摘 2 件はどちらも採用して修正し、再確認で未対応は 0 件だった。人間の手番だけが残る。
 
 ## 決定事項
 
@@ -26,7 +26,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
   - 新旧の扱いは「Slack の API 仕様を最新ドキュメントで確認してほしい」。確認の結果、新旧を見分ける根拠が無いため、footer を判別した投稿はすべて chip にする(agent の判断。decision log 0072 に記録)。
 - 表示:
   - chip は投稿者名の右(`APP` chip の右)、時刻の左に `Sent with <app 名>`。`Sent with` は固定の英語(出力は言語を持たず、`APP` chip も英語のため)。app icon の位置に app 名を置き、太字にする。
-  - 灰色の背景、12px の muted color、1 行。長い app 名は省略記号で切る(`.badge-sent-with` は `flex: 0 1 auto` と `min-width: 0`)。
+  - 灰色の背景、12px の muted color、1 行。長い app 名は省略記号で切る(`.badge-sent-with` は `flex: 1 1 0`、`max-width: max-content`、`min-width: 0`。投稿者名より先に chip が縮む。P4 で review の指摘を受けて `flex: 0 1 auto` から変えた)。
   - chip 内の mention はハイライトしない。footer だけの `text` は本文を出さず chip だけを出す。
   - 本文の下の `message-footer` は廃止した。
 - 判別は 0070 の規則のまま(`splitSentUsingFooter` の正規表現に app 名の capture group を足し、本文と app 名を返す)。
@@ -47,8 +47,10 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 - PR を作り、note を採番する。(完了)
 - P1 の記録を note に残して push し、CI の完了を確かめる。(完了。`2624eb3` で 5 件すべて success)
 - review(P2)を subagent に委譲する。(完了)
-- P4: 指摘 2 件へ処置を返信し、CI の完了を確かめる。
-- 再確認(P5)を subagent に委譲する。
+- P4: 指摘 2 件へ処置を返信し、CI の完了を確かめる。(完了。`ccebdf5` で 5 件すべて success)
+- 再確認(P5)を subagent に委譲する。(完了)
+- (人間)resolve 可の 2 thread を、resolve 可の返信を確かめて GitHub UI で resolve する。
+- (人間)PR を merge する。
 
 ## 検証
 
@@ -86,3 +88,5 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
   - `[nits]` 0070 の本文が旧い節名を指す: decision log の本文は当時の記録として書き換えない(`decision-log-guidelines.md` の「正本と参照の関係」)ため、0070 の冒頭の `関連` に新しい節名と改名の旨を書いた。
   - スコープ外とした指摘は無く、follow-up の候補は無い。
   - 出力生成系 skill の再判断: `update-sample-exports` を再実行した(`style.css` だけ commit)。screenshot と demo GIF は引き続き適用しない(sample に chip の要素が無く、CLI 出力も変わらない)。
+- 2026-12-16: P5。再確認の結果は修正確認済み 2、スコープ外として確認済み 0、対応不要として確認済み 0、未対応 0。2 thread とも resolve 可。完了要約は Reviewed head `ccebdf5`。
+- 2026-12-16: P6。再確認の参考の指摘(PR description の「レビューしてほしい点」と本 note の「決定事項」に修正前の `flex: 0 1 auto` が残る)を受けて両方を直した。この note の更新は `ccebdf5` より後の note だけの commit である。
