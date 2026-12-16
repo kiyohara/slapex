@@ -1,7 +1,7 @@
 # 作業ブランチメモ
 
 - ブランチ: `issue-310-sent-with-chip`(Issue に推奨ブランチ名の記載は無い)
-- PR: (未作成)
+- PR: #311
 - 最終更新: 2026-12-16
 
 ## 目的
@@ -44,7 +44,7 @@ Issue #310。#303(PR #304、decision log 0070)で、app 経由の投稿の `*Sen
 
 ## 次にやること
 
-- PR を作り、note を採番する。
+- PR を作り、note を採番する。(完了)
 - P1 の記録を note に残して push し、CI の完了を確かめる。
 - review(P2)を subagent に委譲する。
 
