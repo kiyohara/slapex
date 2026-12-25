@@ -2,7 +2,7 @@
 
 - 状態: decided
 - 作成日: 2026-06-22
-- 最終更新日: 2026-11-03
+- 最終更新日: 2026-12-25
 - 関連: `doc/design/architecture.md`, `doc/design/decision-log/0034-distribution-method.md`, `doc/design/decision-log/0031-supported-platforms.md`
 
 ## 背景
@@ -46,6 +46,8 @@
 
 2026-11-03 に v1.4.0 release workflow でも GoReleaser から `kiyohara/homebrew-tap` の `Casks/slapex.rb` が `version "1.4.0"` へ自動更新されることを確認した。GitHub Release は公開済みで、darwin / linux × amd64 / arm64 の 4 binary と `slapex_checksums.txt` が添付されている。Linux asset は dev コンテナ上で checksum 照合(amd64 / arm64)と `slapex --version` が `slapex 1.4.0` を返すことを確認した。さらに、ユーザー手元の Homebrew 環境で `brew upgrade slapex` が `1.3.0 -> 1.4.0` の upgrade に成功し、`slapex --version` が `slapex 1.4.0` を返すことを確認した。
 
+2026-12-25 に v1.4.1 release workflow でも GoReleaser から `kiyohara/homebrew-tap` の `Casks/slapex.rb` が `version "1.4.1"` へ自動更新されることを確認した。GitHub Release は公開済みで、darwin / linux × amd64 / arm64 の 4 binary と `slapex_checksums.txt` が添付されている。Linux asset は dev コンテナ上で checksum 照合(amd64 / arm64)と `slapex --version` が `slapex 1.4.1` を返すことを確認した。さらに、ユーザー手元の Homebrew 環境で `brew upgrade --cask slapex` が `1.4.0 -> 1.4.1` の upgrade に成功し、`slapex --version` が `slapex 1.4.1` を返すこと、非推奨の警告と Gatekeeper の警告が出ないことを確認した。
+
 ## 理由
 
 - 案B は最小コストで「1 コマンド導入」を即時に届けられ、外部依存もない。
@@ -58,7 +60,7 @@
 
 - 実装: `scripts/install.sh`（POSIX sh、OS / arch 判定・checksum 検証・install 先指定・`--version` / `--bin-dir` / `--dry-run` / `--help`）と `scripts/install_test.sh`（検出マッピングのテスト）を追加（案B）。
 - ドキュメント: `README.md` のインストール節にクイックインストール（案B）を追加し、手動手順を詳細版として残す。`doc/design/architecture.md` の配布方式に install script を追記。
-- 案A: 専用 tap repo の作成と write token の Actions secret 追加（ユーザー作業）、goreleaser 設定（`homebrew_casks`）、未署名 binary の Gatekeeper warning 対策として cask install 後に quarantine 属性を外す hook を入れる構成で実装済み。v1.0.1 / v1.1.0 / v1.1.1 / v1.1.2 / v1.2.0 / v1.2.1 / v1.3.0 / v1.4.0 release で release workflow から tap repo への cask 自動更新と、Homebrew 経由の upgrade を確認済み。
+- 案A: 専用 tap repo の作成と write token の Actions secret 追加（ユーザー作業）、goreleaser 設定（`homebrew_casks`）、未署名 binary の Gatekeeper warning 対策として cask install 後に quarantine 属性を外す hook を入れる構成で実装済み。v1.0.1 / v1.1.0 / v1.1.1 / v1.1.2 / v1.2.0 / v1.2.1 / v1.3.0 / v1.4.0 / v1.4.1 release で release workflow から tap repo への cask 自動更新と、Homebrew 経由の upgrade を確認済み。
 - decision log: `index.md` の未決事項から「Homebrew tap」を移し、本ログを現在有効な主要方針に追加。0034 に関連を追記。
 
 ## 追記(2026-10-01): `postflight` の非推奨化への対応
