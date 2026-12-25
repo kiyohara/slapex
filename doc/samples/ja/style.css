@@ -180,6 +180,47 @@ body {
   line-height: 14px;
   text-transform: uppercase;
 }
+/* Slack's "Sent with <app icon>" chip next to the author name of a post an
+   app made on the user's behalf (doc/design/html-rendering.md, decision log
+   0072). The app name stands in for an icon that was not saved. A long app
+   name is cut with an ellipsis rather than wrapping the head row: the zero
+   basis makes the chip give up width before the author name does, and
+   max-width keeps it from growing past its content. */
+.badge-sent-with {
+  flex: 1 1 0;
+  max-width: max-content;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.sent-with-app { font-weight: 700; }
+/* With an icon, the label gives way first and the icon stays in view: the
+   chip never gets narrower than the icon and its padding. */
+.badge-sent-with.has-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 22px;
+}
+.sent-with-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sent-with-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
 .time {
   flex: none;
   color: var(--muted);
@@ -198,7 +239,8 @@ body {
   border-radius: 3px;
   padding: 0 2px;
 }
-/* "Sent using <app>" footer: a quiet line under the body, like Slack's context text */
+/* "Sent using <app>" footer of a post without mcp_app: a quiet line under the
+   body, like Slack's context text (decision logs 0070 and 0072) */
 .message-footer {
   margin-top: 2px;
   color: var(--muted);

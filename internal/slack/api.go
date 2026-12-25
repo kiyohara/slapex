@@ -2,6 +2,7 @@ package slack
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"slices"
@@ -113,6 +114,53 @@ type Message struct {
 	Files       []File       `json:"files"`
 	Attachments []Attachment `json:"attachments"`
 	Reactions   []Reaction   `json:"reactions"`
+	// MCPApp and Blocks carry the attribution of a post an app made on the
+	// user's behalf through Slack's MCP server (slack-api-usage.md
+	// 「MCP server 経由の投稿」, decision log 0072).
+	MCPApp *MCPApp `json:"mcp_app"`
+	Blocks []Block `json:"blocks"`
+}
+
+// MCPApp is the app a user posted through with Slack's MCP server. Slack
+// attaches it only to newer such posts and does not document it; slapex
+// observed it on 2026-12-16 (decision log 0072).
+type MCPApp struct {
+	ID    string   `json:"id"`
+	Name  string   `json:"name"`
+	Icons BotIcons `json:"icons"`
+}
+
+// Block is the part of a Block Kit block slapex reads. Elements stays raw
+// because its shape differs between block types (a button's text is an
+// object, not a string) and slapex reads it from one block only.
+type Block struct {
+	Type     string          `json:"type"`
+	BlockID  string          `json:"block_id"`
+	Elements json.RawMessage `json:"elements"`
+}
+
+// mcpAttributionBlockID names the context block Slack's MCP server appends to
+// a post an app made on the user's behalf. Its mrkdwn element repeats the
+// footer at the end of text, such as "*使用して送信されました* Cursor".
+const mcpAttributionBlockID = "mcp_attribution_footer"
+
+// MCPAttribution returns the mrkdwn of the message's MCP attribution block, or
+// "" when the message has none or its first element is not a mrkdwn text.
+func (m *Message) MCPAttribution() string {
+	for _, b := range m.Blocks {
+		if b.Type != "context" || b.BlockID != mcpAttributionBlockID {
+			continue
+		}
+		var elements []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		}
+		if json.Unmarshal(b.Elements, &elements) != nil || len(elements) == 0 || elements[0].Type != "mrkdwn" {
+			return ""
+		}
+		return elements[0].Text
+	}
+	return ""
 }
 
 // BotProfile is the inline app profile Slack attaches to some bot messages.

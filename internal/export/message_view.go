@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/kiyohara/slapex/internal/emoji"
 	"github.com/kiyohara/slapex/internal/output"
@@ -135,11 +136,17 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 	v.AvatarInitial = initialOf(v.Author)
 	v.IsBot = isBotMessage(m, b.users[m.User])
 	v.Italic = m.Subtype == "me_message"
-	text, footer := splitSentUsingFooter(m.Text)
+	text, footer := splitSentUsingFooter(m.Text, m.MCPAttribution())
+	// The chip's icon is asked for before the body's emoji, in the order the
+	// page shows them (cache.md, the order of the manifest's assets).
+	sentWith := m.MCPApp != nil && m.MCPApp.Name != ""
+	if sentWith {
+		b.addSentWith(v, m.MCPApp)
+	}
 	if text != "" {
 		v.Body = render.Mrkdwn(text, b)
 	}
-	if footer != "" {
+	if footer != "" && !sentWith {
 		// collectUserIDs scans the whole m.Text, footer included, so a
 		// mention in the footer is resolved like one in the body.
 		v.Footer = render.Mrkdwn(footer, b)
@@ -155,22 +162,45 @@ func (b *messageViewBuilder) messageView(m *slack.Message) *render.MessageView {
 	return v
 }
 
+// addSentWith fills the "Sent with" chip of a post that carries mcp_app: the
+// app icon, saved as an avatar like a bot_profile icon so it stays a public
+// download with no Authorization header, with the app name as its text
+// alternative, or the app name alone when the icon is not saved
+// (html-rendering.md 「app 経由の投稿の表示」, decision log 0072).
+func (b *messageViewBuilder) addSentWith(v *render.MessageView, app *slack.MCPApp) {
+	v.SentWith = app.Name
+	if rel, ok := b.assets.Save(output.KindAvatar, app.Icons.URL(), output.AssetMeta{}); ok {
+		v.SentWithIcon = rel
+	}
+}
+
 // reSentUsingFooter matches the attribution Slack appends to a message an app
 // posted on the user's behalf through Slack's MCP server, such as
 // " *使用して送信されました* Cursor" or "\n*Sent using* <@U0123>": the bold
 // label, a space and the app, ending the text. The label is localized by
 // Slack; only the Japanese and English ones are known (html-rendering.md
-// 「app 経由の投稿の footer」, decision log 0070). The greedy prefix picks the
-// last label, as Slack appends only one footer, and the app excludes
+// 「app 経由の投稿の表示」, decision logs 0070 and 0072). The greedy prefix
+// picks the last label, as Slack appends only one footer, and the app excludes
 // backticks so a body ending in inline code with a label keeps its code span.
 var reSentUsingFooter = regexp.MustCompile("(?s)^(?:.*\\s)?(\\*(?:使用して送信されました|Sent using)\\* +[^\\n`]*[^\\s`])\\s*$")
 
-// splitSentUsingFooter splits a trailing "Sent using <app>" footer off a
-// message text, so the body and the footer render apart. Without such a
-// footer it returns the text unchanged and an empty footer. The body loses
-// the whitespace before the footer and is empty when the text was only the
-// footer.
-func splitSentUsingFooter(text string) (body, footer string) {
+// splitSentUsingFooter splits the "Sent using <app>" footer off the end of a
+// message text, so the body and the footer render apart. attribution is the
+// mrkdwn of the message's MCP attribution block: when text ends with it, after
+// the start of text or whitespace, that is the footer, whatever its locale.
+// Otherwise reSentUsingFooter finds it. Without a footer it returns the text
+// unchanged and an empty footer. The body loses the whitespace before the
+// footer and is empty when the text was only the footer.
+func splitSentUsingFooter(text, attribution string) (body, footer string) {
+	if attribution != "" {
+		trimmed := strings.TrimRightFunc(text, unicode.IsSpace)
+		if prefix, ok := strings.CutSuffix(trimmed, attribution); ok {
+			last, _ := utf8.DecodeLastRuneInString(prefix)
+			if prefix == "" || unicode.IsSpace(last) {
+				return strings.TrimRightFunc(prefix, unicode.IsSpace), attribution
+			}
+		}
+	}
 	loc := reSentUsingFooter.FindStringSubmatchIndex(text)
 	if loc == nil {
 		return text, ""

@@ -19,6 +19,7 @@ package export
 
 import (
 	"context"
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -57,7 +58,7 @@ func TestRunIntegrationAssetPlanMatchesRender(t *testing.T) {
 		"WARN: asset skipped by size limit (upload_original): download exceeds size limit",
 		retryNotice, retryNotice, retryNotice, retryNotice, retryNotice,
 		"WARN: asset failed (attachment): giving up after 5 retries: server error: HTTP 500")
-	assertAssetsPhaseLine(t, got.Logs, "WARN: assets: 14 saved, 3 skipped by size limit, 1 failed")
+	assertAssetsPhaseLine(t, got.Logs, "WARN: assets: 16 saved, 3 skipped by size limit, 1 failed")
 }
 
 // TestRunIntegrationAssetPlanWithReuseCache runs allAssetPathsScenario again
@@ -82,7 +83,7 @@ func TestRunIntegrationAssetPlanWithReuseCache(t *testing.T) {
 		t.Fatalf("run 2 downloads = %q, want %q", downloads, want)
 	}
 	assertAssetsPhaseLine(t, r.logs2,
-		"WARN: assets: 14 saved, 3 skipped by size limit, 1 failed (14 reused from cache, no download)")
+		"WARN: assets: 16 saved, 3 skipped by size limit, 1 failed (16 reused from cache, no download)")
 	assertAssetsIdentical(t, r.dir1, r.dir2)
 }
 
@@ -119,12 +120,23 @@ func allAssetPathsScenario() exportScenario {
 			},
 			Reactions: []slack.Reaction{{Name: "shipit", Count: 1}},
 		},
+		{
+			// A post through Slack's MCP server: its chip icon comes before
+			// the body's emoji (cache.md).
+			Type: "message", TS: "1700000005.500000", User: "U02", Text: "Summary :mcp_spark: *Sent using* Example Agent",
+			MCPApp: &slack.MCPApp{ID: "A09", Name: "Example Agent", Icons: botIcons("{{base}}/files/mcp-app.png")},
+			Blocks: []slack.Block{{Type: "context", BlockID: "mcp_attribution_footer",
+				Elements: json.RawMessage(`[{"type":"mrkdwn","text":"*Sent using* Example Agent"}]`)}},
+		},
 		{Type: "message", Subtype: "bot_message", TS: "1700000005.000000", BotID: "B002",
 			BotProfile: botProfileFull("Alert Bot", "{{base}}/files/bot-b002.png"), Text: "Alert resolved"},
 		{Type: "message", Subtype: "bot_message", TS: "1700000004.000000", BotID: "B001",
 			Text: "Deployment finished :party_sloth:"},
 	}, sc.Messages...)
 	sc.Emoji["shipit"] = "{{base}}/files/emoji-shipit.png"
+	sc.Emoji["mcp_spark"] = "{{base}}/files/emoji-mcp-spark.png"
+	sc.Assets["/files/mcp-app.png"] = pngAsset("mcp-app")
+	sc.Assets["/files/emoji-mcp-spark.png"] = pngAsset("mcp-spark")
 	sc.Assets["/files/emoji-shipit.png"] = pngAsset("shipit")
 	sc.Assets["/files/bot-b001.png"] = pngAsset("bot-b001")
 	sc.Assets["/files/bot-b002.png"] = pngAsset("bot-b002")
@@ -175,6 +187,8 @@ func allAssetPathsPlan() []plannedPath {
 		{output.KindUploadThumb, "/files/screenshot-thumb.png", false},
 		{output.KindUploadOriginal, "/files/screenshot-original.png", false},
 		{output.KindAvatar, "/files/bot-b002.png", false},
+		{output.KindAvatar, "/files/mcp-app.png", false},
+		{output.KindEmoji, "/files/emoji-mcp-spark.png", false},
 		{output.KindAttachment, "/files/bundle.zip", true},
 		{output.KindUploadThumb, "/files/poster-thumb.png", false},
 		{output.KindUploadOriginal, "/files/poster-original.png", true},

@@ -98,17 +98,24 @@ Slack message の本文は mrkdwn 形式の `text` フィールドを正とし�
 - rich text(`blocks` の `rich_text`)の構造を直接レンダリングすることは初期対象外とし、`text` フィールド(Slack が生成する fallback テキストを含む)を表示の正とする。`blocks` の完全レンダリングは将来検討とする。
 - legacy attachment(URL unfurl など)は、service 名、service icon、URL preview 画像(`output-format.md`)とタイトル・本文テキストの範囲で表示し、色付き枠やフィールド構造の完全模倣は初期対象外とする。service icon は Slack API の attachment / unfurl 情報に URL が含まれる場合だけ表示し、ツール自身による favicon / Open Graph fetch は行わない。
 
-### app 経由の投稿の footer
+### app 経由の投稿の表示
 
-Slack の MCP server を通じて app(Cursor など)が user の代わりに投稿したメッセージには、Slack が `text` の末尾に `*使用して送信されました* Cursor`(英語 locale では `*Sent using* <app 名>`)の footer を付ける。Slack はこれを本文の下に控えめに表示するため、slapex も本文から切り離して表示する。
+Slack の MCP server を通じて app(Cursor など)が user の代わりに投稿したメッセージには、Slack が `text` の末尾に `*使用して送信されました* Cursor`(英語 locale では `*Sent using* <app 名>`)の footer を付ける。同じ文字列は、`block_id` が `mcp_attribution_footer` の `context` block にも入る。新しい投稿は app を表す `mcp_app` も持ち、Slack はその投稿者名の右に `Sent with` と app icon の chip を表示する。`mcp_app` を持たない以前の投稿では、Slack は footer を本文の下に控えめな 1 行として表示する。slapex も footer を本文から切り離し、同じ出し分けで表示する。field の形は `slack-api-usage.md` の「MCP server 経由の投稿」を参照する。
 
-- `text` の最後の行が `*<label>* <app 名>` で終わり、`*<label>*` の直前が `text` の先頭または空白(改行を含む)の場合に、`*<label>*` から末尾までを footer とみなす。最後の行に `*<label>*` が複数ある場合は、最後のものから末尾までを footer とする(Slack が付ける footer は 1 つのため)。`<label>` は `使用して送信されました` と `Sent using` だけとし、他の locale の文言は判別しない(本文として表示する)。
-- `<app 名>` は改行と backtick(`` ` ``)を含まない空でない文字列とする。素の名前のほか、mention(`<@U0123456789>`)などの mrkdwn も受ける。backtick を除くのは、label を含む inline code や 1 行の code block で `text` が終わる場合に、code を本文と footer に分けないためである。
-- footer は本文の直下(画像、添付ファイル、URL preview より前)に、本文より小さい muted color の 1 行として表示する。footer も本文と同じ規則で mrkdwn から変換する(label は太字になる)。footer 内の mention はハイライトを付けず、周囲の文字と同じ色で表示する。
-- footer を除いた本文は、footer の前の空白を除いて表示する。本文が空になる場合は本文を表示せず、footer だけを表示する。編集済みの「(edited)」は本文の末尾に付ける(本文が空の場合は「メッセージ種別(subtype)の表示」の fallback に従う)。
-- 判別は `text` だけで行い、`blocks` は読まない。mention の表示名解決は footer を含む `text` 全体を対象とする。
+- footer は次の順に判別する。
+  - attribution block(`block_id` が `mcp_attribution_footer` の `context` block)の最初の `mrkdwn` element の文字列で `text` が終わり(末尾の空白は除く)、その直前が `text` の先頭または空白の場合は、それを footer とする。label の言語は問わない。
+  - それ以外は、`text` の最後の行が `*<label>* <app 名>` で終わり、`*<label>*` の直前が `text` の先頭または空白(改行を含む)の場合に、`*<label>*` から末尾までを footer とみなす。最後の行に `*<label>*` が複数ある場合は、最後のものから末尾までを footer とする(Slack が付ける footer は 1 つのため)。`<label>` は `使用して送信されました` と `Sent using` だけとし、他の locale の文言は判別しない(本文として表示する)。
+- 後者の `<app 名>` は改行と backtick(`` ` ``)を含まない空でない文字列とする。素の名前のほか、mention(`<@U0123456789>`)などの mrkdwn も受ける。backtick を除くのは、label を含む inline code や 1 行の code block で `text` が終わる場合に、code を本文と footer に分けないためである。
+- `mcp_app` が空でない `name` を持つ投稿は、投稿者名の右(`APP` chip がある場合はその右)、投稿時刻の左に `Sent with` と app icon の chip を表示し、footer は本文の下に表示しない。
+  - `Sent with` は footer の label の言語によらず固定の英語とする(`APP` chip と同じく出力の言語を持たないため)。
+  - icon は `mcp_app.icons` の `image_72`(無ければ `image_48`)を、bot の app icon と同じく avatar として保存する(Authorization header を付けない公開 asset)。chip の `title` を `Sent with <app 名>`、icon の代替テキストを app 名とする。
+  - icon を保存できない場合は、icon の位置に app 名を太字で表示する。
+  - chip は灰色の背景に本文より小さい muted color の文字で、1 行に収める。投稿者名の行に収まらない長い app 名は省略記号で切る。行の幅が足りない場合は、投稿者名より先に chip を縮め、投稿者名を折り返さない。icon のある chip は `Sent with` の文字から縮め、icon と余白の幅(22px)より狭くしない。この幅の分だけ、chip が無い場合より投稿者名が早く折り返すことがある。
+- `mcp_app` を持たない投稿で footer を判別した場合は、footer を本文の直下(画像、添付ファイル、URL preview より前)に、本文より小さい muted color の 1 行として表示する。footer も本文と同じ規則で mrkdwn から変換する(label は太字になる)。footer 内の mention はハイライトを付けず、周囲の文字と同じ色で表示する。
+- footer を除いた本文は、footer の前の空白を除いて表示する。本文が空になる場合は本文を表示せず、chip または footer だけを表示する。編集済みの「(edited)」は本文の末尾に付ける(本文が空の場合は「メッセージ種別(subtype)の表示」の fallback に従う)。
+- mention の表示名解決は footer を含む `text` 全体を対象とする。
 
-決定経緯は `decision-log/0070-sent-using-footer.md` を参照する。
+決定経緯は `decision-log/0070-sent-using-footer.md` と `decision-log/0072-sent-with-chip.md` を参照する。
 
 ## エスケープとサニタイズ
 
@@ -121,7 +128,7 @@ Slack の MCP server を通じて app(Cursor など)が user の代わりに投�
 
 | 分類 | subtype の例 | 表示 |
 |---|---|---|
-| 通常表示 | subtype なし、`file_share`、`thread_broadcast`、`bot_message`、`me_message` | 通常の投稿として表示する(`me_message` は斜体、bot / app 投稿は投稿者名の右に `APP` chip) |
+| 通常表示 | subtype なし、`file_share`、`thread_broadcast`、`bot_message`、`me_message` | 通常の投稿として表示する(`me_message` は斜体、bot / app 投稿は投稿者名の右に `APP` chip、app 経由の投稿は「app 経由の投稿の表示」の `Sent with` chip または footer) |
 | システム行 | `channel_join`、`channel_leave`、`channel_topic`、`channel_purpose`、`channel_name`、`channel_archive`、`channel_unarchive`、`pinned_item` | avatar なしの 1 行システムメッセージとして控えめに表示する |
 | 置換表示 | `tombstone`(削除済みだが thread が残る親投稿) | 「(削除されたメッセージ)」のプレースホルダを表示し、その thread replies は通常どおり表示する |
 | 未知の subtype | 上記以外 | `text` があれば通常表示に準じ、無ければ「(未対応のメッセージ種別: subtype名)」のシステム行にする |
