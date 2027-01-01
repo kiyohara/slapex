@@ -5,7 +5,7 @@ go 1.26.4
 require (
 	charm.land/huh/v2 v2.0.3
 	golang.org/x/term v0.44.0
-	golang.org/x/text v0.38.0
+	golang.org/x/text v0.39.0
 )
 
 require (
